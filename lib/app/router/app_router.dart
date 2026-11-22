@@ -7,6 +7,8 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/inspirations/presentation/pages/inspirations_page.dart';
 import '../../features/my_wedding/presentation/pages/profile_page.dart';
+import '../../features/my_wedding/presentation/pages/my_orders_page.dart';
+import '../../features/my_wedding/presentation/pages/order_review_page.dart';
 import '../../features/vendors/presentation/pages/vendor_page.dart';
 import '../../features/vendors/presentation/pages/vendor_detail_page.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
@@ -82,6 +84,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.payment,
         builder: (context, state) => const PaymentPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.myOrders,
+        builder: (context, state) => const MyOrdersPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.orderReview,
+        builder: (context, state) => OrderReviewPage(
+          orderId: state.pathParameters['id']!,
+        ),
       ),
       GoRoute(
         path: AppRoutes.vendorDetail,

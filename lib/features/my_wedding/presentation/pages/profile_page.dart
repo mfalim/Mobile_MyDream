@@ -125,6 +125,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           onStat: (i) {
             if (i == 2) {
               context.push(AppRoutes.cart);
+            } else if (i == 3) {
+              context.push(AppRoutes.myOrders);
             } else {
               _soon(i == 0 ? 'Inspirasi board' : 'Riwayat vendor');
             }

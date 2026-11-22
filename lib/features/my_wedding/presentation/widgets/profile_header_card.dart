@@ -24,7 +24,8 @@ class ProfileHeaderCard extends StatelessWidget {
   final VoidCallback onEditPhoto;
   final VoidCallback onSetDate;
 
-  /// 0 = inspirasi board, 1 = vendor dihubungi, 2 = keranjang aktif.
+  /// 0 = inspirasi board, 1 = vendor dihubungi, 2 = keranjang aktif,
+  /// 3 = pesananku.
   final ValueChanged<int> onStat;
 
   @override
@@ -33,6 +34,7 @@ class ProfileHeaderCard extends StatelessWidget {
       (profile.inspirationBoards, 'Inspirasi Board'),
       (profile.vendorsContacted, 'Vendor Dihubungi'),
       (cartCount, 'Keranjang Aktif'),
+      (3, 'Pesananku'),
     ];
 
     return Container(

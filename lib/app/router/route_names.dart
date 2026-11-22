@@ -9,6 +9,9 @@ abstract final class AppRoutes {
 
   // Wajib login
   static const myWedding = '/my-wedding';
+  static const myOrders = '/my-wedding/orders';
+  static const orderReview = '/my-wedding/orders/:id/review';
+  static String orderReviewPath(String id) => '/my-wedding/orders/$id/review';
   static const cart = '/cart';
 
   /// Keranjang dengan voucher yang langsung dipasang (tombol "Klaim Voucher").
