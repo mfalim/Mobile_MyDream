@@ -9,6 +9,7 @@ import 'package:w51/core/config/app_config.dart';
 import 'package:w51/core/errors/app_exceptions.dart';
 import 'package:w51/core/storage/local_storage.dart';
 import 'package:w51/core/storage/storage_keys.dart';
+import 'package:w51/core/widgets/intro_curtain.dart';
 import 'package:w51/features/auth/data/user_codec.dart';
 import 'package:w51/features/my_wedding/presentation/providers/couple_provider.dart';
 
@@ -143,29 +144,97 @@ class AuthController extends Notifier<AppUser?> {
     return _applyAuthData(data);
   }
 
-  /// Registrasi akun Klien baru dengan Username (+ Email opsional) & Password (`POST /api/auth/register`).
-  Future<GoogleAuthResult> registerWithCredentials({
+  /// Langkah 1 registrasi manual: validasi data & kirim kode OTP 6 digit ke email.
+  Future<OtpChallenge> requestRegisterOtp({
     required String name,
     required String username,
-    String? email,
+    required String email,
     required String password,
     required String passwordConfirmation,
   }) async {
     final client = ref.read(apiClientProvider);
-    final trimmedEmail = email?.trim() ?? '';
     final dynamic raw = await client.post(
       '/auth/register',
       body: {
         'name': name.trim(),
         'username': username.trim(),
-        if (trimmedEmail.isNotEmpty) 'email': trimmedEmail,
+        'email': email.trim(),
         'password': password,
         'password_confirmation': passwordConfirmation,
         'device_name': 'Flutter Mobile',
       },
     );
-    final data = raw as Map<String, dynamic>;
-    return _applyAuthData(data);
+    return OtpChallenge.fromResponse(raw);
+  }
+
+  /// Langkah 2 registrasi manual: verifikasi OTP 6 digit, buat akun, dan login otomatis.
+  Future<GoogleAuthResult> verifyRegisterOtp({
+    required String challengeId,
+    required String code,
+  }) async {
+    ref
+        .read(introCurtainProvider.notifier)
+        .beginLoading(subtitle: 'MEMVERIFIKASI AKUN');
+    try {
+      final client = ref.read(apiClientProvider);
+      final dynamic raw = await client.post(
+        '/auth/register/verify',
+        body: {
+          'challenge_id': challengeId,
+          'code': code.trim(),
+        },
+      );
+      final data = raw as Map<String, dynamic>;
+      return await _applyAuthData(data);
+    } catch (_) {
+      ref.read(introCurtainProvider.notifier).cancel();
+      rethrow;
+    }
+  }
+
+  /// Langkah 1 lupa/ubah kata sandi: kirim kode OTP 6 digit ke email terdaftar.
+  Future<OtpChallenge> requestPasswordResetOtp({required String email}) async {
+    final client = ref.read(apiClientProvider);
+    final dynamic raw = await client.post(
+      '/auth/password/otp',
+      body: {'email': email.trim()},
+    );
+    return OtpChallenge.fromResponse(raw);
+  }
+
+  /// Langkah 2 lupa/ubah kata sandi: verifikasi OTP dan simpan kata sandi baru.
+  Future<void> resetPasswordWithOtp({
+    required String challengeId,
+    required String code,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final client = ref.read(apiClientProvider);
+    await client.post(
+      '/auth/password/reset',
+      body: {
+        'challenge_id': challengeId,
+        'code': code.trim(),
+        'password': password,
+        'password_confirmation': passwordConfirmation,
+      },
+    );
+  }
+
+  /// Kirim ulang kode OTP (dipakai bersama untuk pendaftaran maupun reset password).
+  Future<OtpChallenge> resendOtp({
+    required String challengeId,
+    required String purpose,
+  }) async {
+    final client = ref.read(apiClientProvider);
+    final dynamic raw = await client.post(
+      '/auth/otp/resend',
+      body: {
+        'challenge_id': challengeId,
+        'purpose': purpose,
+      },
+    );
+    return OtpChallenge.fromResponse(raw);
   }
 
   /// Simpan Sanctum token, sinkronkan profil `clients` dari MySQL, dan perbarui state `authProvider`.
@@ -206,7 +275,15 @@ class AuthController extends Notifier<AppUser?> {
           isClientRole: user.role == 'client',
         );
 
-    // 5. Update state authProvider & cache lokal
+    // 5. Tampilkan tirai sesuai role tepat sebelum state authProvider berubah
+    //    agar transisi ke dashboard berlangsung mulus tanpa tulisan loading awal.
+    if (nextStep == 'dashboard') {
+      ref.read(introCurtainProvider.notifier).reveal(
+            subtitle: role == 'member' ? 'CREW WORKSPACE' : 'CLIENT PORTAL',
+          );
+    }
+
+    // 6. Update state authProvider & cache lokal agar GoRouter mengarahkan ke tujuan
     state = user;
     ref
         .read(localStorageProvider)
@@ -271,4 +348,30 @@ class GoogleAuthResult {
 
   /// 'dashboard' atau 'complete_profile' (dari API Laravel).
   final String nextStep;
+}
+
+/// Metadata challenge OTP dari backend (`POST /auth/register`, `/auth/password/otp`, `/auth/otp/resend`).
+class OtpChallenge {
+  const OtpChallenge({
+    required this.challengeId,
+    required this.maskedEmail,
+    this.resendWait = 60,
+    this.devCode,
+  });
+
+  final String challengeId;
+  final String maskedEmail;
+  final int resendWait;
+  final String? devCode;
+
+  factory OtpChallenge.fromResponse(dynamic raw) {
+    final map = raw is Map<String, dynamic> ? raw : <String, dynamic>{};
+
+    return OtpChallenge(
+      challengeId: (map['challenge_id'] ?? '').toString(),
+      maskedEmail: (map['masked_email'] ?? '').toString(),
+      resendWait: int.tryParse('${map['resend_wait'] ?? 60}') ?? 60,
+      devCode: map['dev_code']?.toString(),
+    );
+  }
 }

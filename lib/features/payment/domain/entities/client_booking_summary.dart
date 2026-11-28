@@ -17,7 +17,12 @@ class ClientBookingSummary {
     required this.isUrgent,
     this.invoiceNumber,
     this.venueName,
+    this.venueAddress,
     this.venueCity,
+    this.venueProvince,
+    this.venueMaps,
+    this.notes,
+    this.createdAt,
     this.eventDate,
     this.deadline,
     this.deadlineType,
@@ -26,6 +31,8 @@ class ClientBookingSummary {
     this.bookingStatus = 'pending',
     this.guestCount = 0,
     this.approvedSchedules = 0,
+    this.pendingSchedules = 0,
+    this.rejectedSchedules = 0,
     this.totalSchedules = 0,
     this.payments = const [],
     this.events = const [],
@@ -35,7 +42,12 @@ class ClientBookingSummary {
   final String? invoiceNumber;
   final String title;
   final String? venueName;
+  final String? venueAddress;
   final String? venueCity;
+  final String? venueProvince;
+  final String? venueMaps;
+  final String? notes;
+  final DateTime? createdAt;
   final DateTime? eventDate;
   final String paymentStatus;
   final int total;
@@ -54,13 +66,17 @@ class ClientBookingSummary {
   final String bookingStatus;
   final int guestCount;
   final int approvedSchedules;
+  final int pendingSchedules;
+  final int rejectedSchedules;
   final int totalSchedules;
   final List<ClientPaymentRecord> payments;
   final List<ClientEventItem> events;
 
   bool get isDpPaid => paymentStatus == 'dp_paid';
   bool get isPaid => paymentStatus == 'paid' || (total > 0 && remaining <= 0);
-  bool get needsPayment => total > 0 && !isPaid;
+  bool get isRejected => bookingStatus == 'rejected';
+  bool get isApproved => bookingStatus == 'approved';
+  bool get needsPayment => total > 0 && !isPaid && !isRejected;
 
   String get bookingStatusLabel => switch (bookingStatus) {
         'approved' => 'Disetujui Admin',
@@ -110,6 +126,10 @@ class ClientBookingSummary {
     final allSchedules = parsedEvents.expand((e) => e.schedules).toList();
     final approvedCount = jsonInt(progressMap?['approved']) ??
         allSchedules.where((s) => s.status == 'approved').length;
+    final pendingCount = jsonInt(progressMap?['pending']) ??
+        allSchedules.where((s) => s.status == 'pending').length;
+    final rejectedCount = jsonInt(progressMap?['rejected']) ??
+        allSchedules.where((s) => s.status == 'rejected').length;
     final totalSchedulesCount =
         jsonInt(progressMap?['total']) ?? allSchedules.length;
 
@@ -127,7 +147,14 @@ class ClientBookingSummary {
       invoiceNumber: jsonString(json['invoice_number']),
       title: jsonNameOf(json['package']) ?? 'Pernikahan Custom',
       venueName: jsonString(json['venue_name']),
+      venueAddress: jsonString(json['venue_address']),
       venueCity: jsonString(json['venue_city']),
+      venueProvince: jsonString(json['venue_province']),
+      venueMaps: jsonString(json['venue_maps']),
+      notes: jsonString(json['notes']),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse('${json['created_at']}')
+          : null,
       eventDate: firstEventDate,
       paymentStatus: jsonString(summary['status']) ??
           jsonString(json['payment_status']) ??
@@ -150,6 +177,8 @@ class ClientBookingSummary {
       bookingStatus: jsonString(json['status']) ?? 'pending',
       guestCount: jsonInt(json['guest_count']) ?? 0,
       approvedSchedules: approvedCount,
+      pendingSchedules: pendingCount,
+      rejectedSchedules: rejectedCount,
       totalSchedules: totalSchedulesCount,
       payments: parsedPayments,
       events: parsedEvents,

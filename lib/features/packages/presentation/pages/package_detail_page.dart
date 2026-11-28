@@ -31,14 +31,23 @@ class PackageDetailPage extends ConsumerWidget {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _book(BuildContext context, WidgetRef ref, WeddingPackage p) {
+  Future<void> _book(BuildContext context, WidgetRef ref, WeddingPackage p) async {
     if (p.price <= 0) {
       _snack(context, 'Harga paket belum ditetapkan.');
       return;
     }
-    ref.read(cartProvider.notifier).add(CartItem.fromPackage(p));
-    // Keranjang butuh login: router mengarahkan tamu ke Login dulu.
-    context.push(AppRoutes.cart);
+    try {
+      await ref.read(cartProvider.notifier).add(CartItem.fromPackage(p));
+      if (!context.mounted) return;
+      // Keranjang butuh login: router mengarahkan tamu ke Login dulu.
+      context.push(AppRoutes.cart);
+    } catch (e) {
+      if (!context.mounted) return;
+      _snack(
+        context,
+        userMessage(e, fallback: 'Gagal menambahkan paket ke keranjang.'),
+      );
+    }
   }
 
   @override

@@ -19,6 +19,7 @@ import 'package:w51/features/my_wedding/presentation/widgets/profile_footer.dart
 import 'package:w51/features/my_wedding/presentation/widgets/profile_header_card.dart';
 import 'package:w51/features/my_wedding/presentation/widgets/settings_section.dart';
 import 'package:w51/features/my_wedding/presentation/widgets/vision_board_card.dart';
+import 'package:w51/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:w51/features/payment/presentation/providers/payments_provider.dart';
 import 'package:w51/features/payment/presentation/widgets/dp_reminder_card.dart';
 import 'package:w51/features/vendors/presentation/providers/saved_vendors_provider.dart';
@@ -119,7 +120,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       builder: (ctx) => AlertDialog(
         title: const Text('Keluar dari Akun?'),
         content: const Text(
-          'Keranjang dan isian checkout yang belum selesai akan dihapus.',
+          'Keranjang tetap tersimpan di akunmu. Isian checkout yang belum selesai akan dibersihkan.',
         ),
         actions: [
           TextButton(
@@ -148,7 +149,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final messenger = ScaffoldMessenger.of(context);
     context.go(AppRoutes.home);
     auth.signOut();
-    cart.clear();
+    cart.clear(remote: false).ignore();
     checkout.clear();
     couple.clear();
     receipts.clear();
@@ -169,6 +170,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     const gap = SizedBox(height: AppSpacing.lg);
     final cartCount = ref.watch(cartProvider).orderCount;
     final savedCount = ref.watch(savedVendorsProvider).length;
+    final unreadNotifCount = ref.watch(unreadCountProvider);
     final couple = ref.watch(coupleProvider);
     final user = ref.watch(authProvider);
 
@@ -310,6 +312,19 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 onTap: () => context.push(AppRoutes.clientRundown),
               ),
             ],
+            SettingsTile(
+              icon: Icons.notifications_none_rounded,
+              title: 'Kotak Masuk Notifikasi',
+              badge: unreadNotifCount > 0 ? '$unreadNotifCount baru' : null,
+              subtitle: 'Pembaruan reservasi, pembayaran, rundown, & paket eksklusif',
+              onTap: () => context.push(AppRoutes.notifications),
+            ),
+            SettingsTile(
+              icon: Icons.tune_rounded,
+              title: 'Preferensi Notifikasi',
+              subtitle: 'Atur langganan notifikasi paket eksklusif & pengingat',
+              onTap: () => context.push(AppRoutes.notificationSettings),
+            ),
             SettingsTile(
               icon: Icons.manage_accounts_outlined,
               title: 'Pengaturan Akun & Profil',

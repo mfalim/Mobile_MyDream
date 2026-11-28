@@ -23,6 +23,9 @@ class ApiClient {
       ..connectTimeout = const Duration(seconds: 15)
       ..receiveTimeout = const Duration(seconds: 30)
       ..headers['Accept'] = 'application/json';
+    if (dio == null) {
+      _dio.transformer = BackgroundTransformer();
+    }
     _dio.interceptors.add(InterceptorsWrapper(onRequest: _addToken));
   }
 

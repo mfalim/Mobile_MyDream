@@ -46,34 +46,39 @@ class PackagesPage extends ConsumerWidget {
                 message: 'Belum ada paket tersedia.',
                 icon: Icons.card_giftcard_outlined,
               )
-            : ListView(
+            : ListView.builder(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.screenPadding,
                   AppSpacing.sm,
                   AppSpacing.screenPadding,
                   AppSpacing.lg,
                 ),
-                children: [
-                  const Text(
-                    'Paket lengkap berisi beberapa vendor sekaligus. Atau '
-                    'susun sendiri lewat Custom Order.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  for (final p in packages)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: PackageCard(
-                        package: p,
-                        onOpen: () =>
-                            context.push(AppRoutes.packageDetailPath(p.id)),
+                itemCount: packages.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return const Padding(
+                      padding: EdgeInsets.only(bottom: AppSpacing.md),
+                      child: Text(
+                        'Paket lengkap berisi beberapa vendor sekaligus. Atau '
+                        'susun sendiri lewat Custom Order.',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
                       ),
+                    );
+                  }
+                  final p = packages[index - 1];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: PackageCard(
+                      package: p,
+                      onOpen: () =>
+                          context.push(AppRoutes.packageDetailPath(p.id)),
                     ),
-                ],
+                  );
+                },
               ),
       ),
     );

@@ -8,27 +8,41 @@ abstract interface class TokenStorage {
   Future<void> clear();
 }
 
-/// Keystore (Android) dan Keychain (iOS).
+/// Keystore (Android) dan Keychain (iOS) dengan cache memori agar tidak
+/// memanggil platform channel / Keystore berulang kali di tiap request API.
 class SecureTokenStorage implements TokenStorage {
-  const SecureTokenStorage([this._storage = const FlutterSecureStorage()]);
+  SecureTokenStorage([this._storage = const FlutterSecureStorage()]);
 
   static const _key = 'auth_token';
-  static String? _fallbackToken;
 
   final FlutterSecureStorage _storage;
+  bool _hasCache = false;
+  String? _cachedToken;
+  Future<String?>? _inflightRead;
 
   @override
-  Future<String?> read() async {
+  Future<String?> read() {
+    if (_hasCache) return Future<String?>.value(_cachedToken);
+    return _inflightRead ??= _readFromDisk();
+  }
+
+  Future<String?> _readFromDisk() async {
     try {
-      return await _storage.read(key: _key) ?? _fallbackToken;
+      _cachedToken = await _storage.read(key: _key);
+      _hasCache = true;
+      return _cachedToken;
     } catch (_) {
-      return _fallbackToken;
+      _hasCache = true;
+      return _cachedToken;
+    } finally {
+      _inflightRead = null;
     }
   }
 
   @override
   Future<void> write(String token) async {
-    _fallbackToken = token;
+    _cachedToken = token;
+    _hasCache = true;
     try {
       await _storage.write(key: _key, value: token);
     } catch (_) {
@@ -38,7 +52,8 @@ class SecureTokenStorage implements TokenStorage {
 
   @override
   Future<void> clear() async {
-    _fallbackToken = null;
+    _cachedToken = null;
+    _hasCache = true;
     try {
       await _storage.delete(key: _key);
     } catch (_) {

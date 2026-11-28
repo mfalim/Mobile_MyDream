@@ -25,25 +25,31 @@ class PackageCard extends StatelessWidget {
       child: Material(
         color: AppColors.surface,
         borderRadius: AppRadius.card,
-        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onOpen,
+          borderRadius: AppRadius.card,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                height: 150,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(url: package.photoUrl),
-                    if (package.isFeatured)
-                      const Positioned(
-                        top: 12,
-                        left: 12,
-                        child: BadgePill('Pilihan Editor', icon: Icons.star),
-                      ),
-                  ],
+              ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: AppRadius.card.topLeft,
+                  topRight: AppRadius.card.topRight,
+                ),
+                child: SizedBox(
+                  height: 150,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppImage(url: package.photoUrl, cacheWidth: 680),
+                      if (package.isFeatured)
+                        const Positioned(
+                          top: 12,
+                          left: 12,
+                          child: BadgePill('Pilihan Editor', icon: Icons.star),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Padding(

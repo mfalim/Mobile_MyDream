@@ -100,7 +100,6 @@ void main() {
     );
     for (final d in home.deals) {
       expect(d.price, greaterThan(0), reason: d.id);
-      expect(d.voucherCode, isNull, reason: d.id);
     }
 
     final intimate = home.deals.firstWhere((d) => d.id == 'pkg-intimate-bali');

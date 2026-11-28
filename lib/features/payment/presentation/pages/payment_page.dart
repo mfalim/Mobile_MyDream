@@ -104,10 +104,6 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     String proofName = '',
     String proofPath = '',
   }) {
-    final discount = ref.read(cartProvider).discountFor(item.price);
-    final voucherCode =
-        discount > 0 ? ref.read(cartProvider).voucher?.code : null;
-
     return OrderSubmission(
       itemId: item.vendorId,
       itemTitle: item.packageTitle,
@@ -125,7 +121,6 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
               .map((vendor) => vendor.vendorId)
               .toList()
           : const [],
-      voucherCode: voucherCode,
       checkout: details,
       bookingId: _midtransSession?.bookingId,
     );
@@ -215,8 +210,8 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
       ref.invalidate(clientBookingsProvider);
       receipts.save(receipt);
       router.go(AppRoutes.orderSubmitted);
-      cart.remove(details.vendorId);
-      cart.selectVoucher(null);
+      // Tabel `carts` sudah dihapus oleh transaksi `createBooking` di Laravel.
+      cart.clear(remote: false).ignore();
       checkout.clear();
     } on ValidationException catch (e) {
       messenger
@@ -276,15 +271,13 @@ class _PaymentPageState extends ConsumerState<PaymentPage> {
     }
 
     final base = item.price;
-    final discount = cart.discountFor(base);
-    final contractTotal = base - discount;
     final dpAmount = AppConfig.useMockData
         ? kDownPayment
-        : (contractTotal * 0.10).ceil();
+        : (base * 0.10).ceil();
     final summary = PaymentSummary(
       packagePrice: base,
       originalPrice: item.originalPrice,
-      couponDiscount: discount,
+      couponDiscount: 0,
       deposit: dpAmount,
     );
     final isDp = _scheme == PaymentScheme.downPayment;

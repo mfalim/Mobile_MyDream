@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:w51/core/notifications/push_notification_service.dart';
 import 'package:w51/core/storage/local_storage.dart';
 import 'package:w51/core/storage/storage_keys.dart';
 import 'package:w51/features/auth/data/user_codec.dart';
 import 'package:w51/features/auth/domain/entities/app_user.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
-import 'package:w51/features/cart/data/cart_codec.dart';
 import 'package:w51/features/cart/presentation/providers/cart_provider.dart';
 import 'package:w51/features/checkout/presentation/providers/checkout_provider.dart';
 import 'package:w51/features/my_wedding/data/couple_codec.dart';
@@ -15,23 +15,24 @@ import 'package:w51/features/vendors/presentation/providers/saved_vendors_provid
 import 'package:w51/features/my_wedding/presentation/providers/avatar_provider.dart';
 
 /// Dipantau terus oleh MyApp. Tugasnya:
-/// 1. menyimpan sesi, data pasangan, dan keranjang setiap kali berubah;
-/// 2. membersihkan data milik pengguna begitu ia keluar, dari mana pun
-///    asalnya (tombol keluar, atau server menolak token).
+/// 1. menyimpan sesi & data pasangan lokal untuk startup cepat;
+/// 2. menyinkronkan keranjang ke tabel `carts` Laravel saat pengguna masuk;
+/// 3. membersihkan state memori saat keluar akun (tanpa menghapus keranjang di DB).
 final appStateSyncProvider = Provider<void>((ref) {
+  ref.watch(pushNotificationSyncProvider);
   final storage = ref.read(localStorageProvider);
 
   ref.listen<AppUser?>(authProvider, (previous, next) {
     if (next == null) {
-      // Keluar: hapus data user dari penyimpanan lokal
       storage.remove(kStorageUser);
     } else {
-      // Simpan sesi di SharedPreferences agar UI instan saat aplikasi dibuka kembali
       storage.setJson(kStorageUser, UserCodec.encode(next));
     }
 
-    if (previous != null && next == null) {
-      ref.read(cartProvider.notifier).clear();
+    if (previous == null && next != null) {
+      ref.read(cartProvider.notifier).syncAfterLogin().ignore();
+    } else if (previous != null && next == null) {
+      ref.read(cartProvider.notifier).clear(remote: false).ignore();
       ref.read(coupleProvider.notifier).clear();
       ref.read(checkoutProvider.notifier).clear();
       ref.read(receiptProvider.notifier).clear();
@@ -45,14 +46,6 @@ final appStateSyncProvider = Provider<void>((ref) {
       storage.remove(kStorageCouple);
     } else {
       storage.setJson(kStorageCouple, CoupleCodec.encode(next));
-    }
-  });
-
-  ref.listen<CartState>(cartProvider, (previous, next) {
-    if (next.isEmpty) {
-      storage.remove(kStorageCart);
-    } else {
-      storage.setJson(kStorageCart, CartCodec.encode(next));
     }
   });
 });

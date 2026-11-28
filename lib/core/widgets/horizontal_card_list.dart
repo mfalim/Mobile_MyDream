@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Baris kartu yang bisa digeser ke samping. Tingginya mengikuti kartu
-/// tertinggi, jadi aman untuk ukuran teks besar.
+/// tertinggi, dengan isolasi [RepaintBoundary] di tiap kartu agar scroll
+/// vertikal maupun horizontal tidak memicu repaint ulang kartu-kartu di dalamnya.
 class HorizontalCardList extends StatelessWidget {
   const HorizontalCardList({required this.children, this.gap = 12, super.key});
 
@@ -19,7 +20,7 @@ class HorizontalCardList extends StatelessWidget {
             Padding(
               padding:
                   EdgeInsets.only(right: i == children.length - 1 ? 0 : gap),
-              child: children[i],
+              child: RepaintBoundary(child: children[i]),
             ),
         ],
       ),

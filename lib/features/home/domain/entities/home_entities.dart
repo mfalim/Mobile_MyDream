@@ -42,7 +42,6 @@ class DealItem {
     this.tag,
     this.originalPrice,
     this.locationLabel,
-    this.voucherCode,
     this.photoUrl,
   });
 
@@ -58,10 +57,6 @@ class DealItem {
   final String? tag;
   final int? originalPrice;
   final String? locationLabel;
-
-  /// Bila ada, tombol deal memasang voucher ini. Bila kosong, tombolnya
-  /// membuka detail.
-  final String? voucherCode;
   final String? photoUrl;
 }
 

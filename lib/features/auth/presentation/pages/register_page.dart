@@ -7,6 +7,7 @@ import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/core/errors/app_exceptions.dart';
 import 'package:w51/core/widgets/app_text_field.dart';
 import 'package:w51/features/auth/domain/validators.dart';
+import 'package:w51/features/auth/presentation/pages/auth_otp_page.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 import 'package:w51/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:w51/features/auth/presentation/widgets/google_sign_in_button.dart';
@@ -112,9 +113,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     setState(() => _busy = 'email');
     try {
-      final result = await ref
+      final challenge = await ref
           .read(authProvider.notifier)
-          .registerWithCredentials(
+          .requestRegisterOtp(
             name: _name.text,
             username: _username.text,
             email: _email.text,
@@ -123,17 +124,16 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           );
 
       if (!mounted) return;
+      final result = await Navigator.of(context).push<GoogleAuthResult>(
+        MaterialPageRoute(
+          builder: (_) => AuthOtpPage.registerVerify(challenge: challenge),
+        ),
+      );
+
+      if (!mounted || result == null) return;
       _navigateAfterAuth(result);
-    } on ValidationException catch (e) {
-      _showError(e.message);
-    } on UnauthorizedException catch (e) {
-      _showError(e.message);
-    } on ServerException catch (e) {
-      _showError(e.message);
-    } on NetworkException catch (e) {
-      _showError(e.message);
     } catch (e) {
-      _showError('Pendaftaran gagal: $e');
+      _showError(userMessage(e, fallback: 'Pendaftaran gagal: $e'));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -146,7 +146,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       title: 'Mulai Rencanakan Hari Bahagia',
       subtitle: 'Buat akun untuk menyimpan keranjang, memesan vendor, dan '
           'mengatur persiapan pernikahanmu.',
-      onBack: context.canPop() ? context.pop : null,
+      onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
       fields: [
         GoogleSignInButton(
           label: 'Daftar Instan dengan Google',
@@ -177,11 +177,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ),
               const SizedBox(height: 14),
               AppTextField(
-                label: 'Email (Opsional)',
+                label: 'Email Aktif',
+                required: true,
                 controller: _email,
-                hint: 'nama@email.com (boleh dikosongkan)',
+                hint: 'nama@email.com (untuk kode OTP)',
                 keyboardType: TextInputType.emailAddress,
-                validator: validateOptionalEmail,
+                validator: validateEmail,
               ),
               const SizedBox(height: 14),
               PasswordField(

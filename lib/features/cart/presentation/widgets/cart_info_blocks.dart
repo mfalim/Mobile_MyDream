@@ -52,63 +52,6 @@ class EstimateCard extends StatelessWidget {
   }
 }
 
-class VoucherTile extends StatelessWidget {
-  const VoucherTile({
-    required this.subtitle,
-    required this.onTap,
-    this.subtitleColor = AppColors.primary,
-    super.key,
-  });
-
-  final String subtitle;
-  final Color subtitleColor;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: AppRadius.card,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: AppRadius.card,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.confirmation_number_outlined,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Voucher Pernikahan',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(color: subtitleColor, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class TrustTiles extends StatelessWidget {
   const TrustTiles({super.key});
 

@@ -19,7 +19,7 @@ class ClientPaymentRecord {
   final int id;
   final String type; // dp, full, remaining
   final int amount;
-  final String method; // midtrans, bank_transfer
+  final String method; // midtrans, bank_transfer, cash, edc
   final String status; // initiated, pending, verified, rejected
   final String? transactionStatus;
   final String? midtransOrderId;
@@ -34,6 +34,14 @@ class ClientPaymentRecord {
         'full' => 'Pelunasan Penuh (100%)',
         'remaining' => 'Pelunasan Sisa',
         _ => type.toUpperCase(),
+      };
+
+  String get methodLabel => switch (method) {
+        'bank_transfer' => 'Transfer Bank',
+        'cash' => 'Tunai Kantor WO',
+        'edc' => 'Debit / QRIS Kantor WO',
+        'midtrans' => 'Midtrans',
+        _ => bankInfo ?? method.toUpperCase(),
       };
 
   String get statusLabel => switch (status) {
@@ -106,7 +114,7 @@ class ClientScheduleItem {
   String get statusLabel => switch (status) {
         'approved' => 'Siap / Terjadwal',
         'rejected' => 'Perlu Penyesuaian',
-        _ => 'Disusun Admin',
+        _ => 'Menunggu Konfirmasi',
       };
 
   static String? _extractTime(String? raw) {
@@ -156,6 +164,9 @@ class ClientEventCrew {
     required this.role,
     required this.status,
     this.callSign,
+    this.division,
+    this.position,
+    this.notes,
   });
 
   final int id;
@@ -163,6 +174,11 @@ class ClientEventCrew {
   final String role;
   final String status;
   final String? callSign;
+  final String? division;
+  final String? position;
+  final String? notes;
+
+  bool get isCoordinator => role.toLowerCase().contains('coordinator');
 
   factory ClientEventCrew.fromJson(Map<String, dynamic> json) {
     final member = json['member'] is Map
@@ -174,6 +190,9 @@ class ClientEventCrew {
       role: jsonString(json['role']) ?? 'Crew',
       status: jsonString(json['status']) ?? 'assigned',
       callSign: jsonString(member?['call_sign']),
+      division: jsonString(member?['division']),
+      position: jsonString(member?['position']),
+      notes: jsonString(json['notes']),
     );
   }
 }
@@ -187,7 +206,16 @@ class ClientEventItem {
     required this.status,
     required this.guestCount,
     this.eventDate,
+    this.startTime,
+    this.endTime,
     this.packageName,
+    this.invoiceNumber,
+    this.bookingStatus,
+    this.venueName,
+    this.venueAddress,
+    this.venueCity,
+    this.venueProvince,
+    this.venueMaps,
     this.notes,
     this.schedules = const [],
     this.crew = const [],
@@ -204,7 +232,16 @@ class ClientEventItem {
   final String status; // pending, upcoming, ongoing, completed, cancelled
   final int guestCount;
   final DateTime? eventDate;
+  final String? startTime;
+  final String? endTime;
   final String? packageName;
+  final String? invoiceNumber;
+  final String? bookingStatus;
+  final String? venueName;
+  final String? venueAddress;
+  final String? venueCity;
+  final String? venueProvince;
+  final String? venueMaps;
   final String? notes;
   final List<ClientScheduleItem> schedules;
   final List<ClientEventCrew> crew;
@@ -217,6 +254,34 @@ class ClientEventItem {
 
   int get approvedScheduleCount =>
       schedules.where((s) => s.status == 'approved').length;
+
+  int get pendingScheduleCount =>
+      schedules.where((s) => s.status == 'pending').length;
+
+  int get rejectedScheduleCount =>
+      schedules.where((s) => s.status == 'rejected').length;
+
+  String? get timeRangeLabel {
+    final s = ClientScheduleItem._extractTime(startTime);
+    final e = ClientScheduleItem._extractTime(endTime);
+    if (s != null && e != null) return '$s – $e WIB';
+    if (s != null) return '$s WIB';
+    return null;
+  }
+
+  String get fullVenueLabel => [
+        if (venueName != null && venueName!.trim().isNotEmpty) venueName!.trim(),
+        if (venueCity != null && venueCity!.trim().isNotEmpty) venueCity!.trim(),
+        if (venueProvince != null && venueProvince!.trim().isNotEmpty)
+          venueProvince!.trim(),
+      ].join(', ');
+
+  String? get bookingStatusLabel => switch (bookingStatus) {
+        'approved' => 'Booking Disetujui',
+        'rejected' => 'Booking Ditolak',
+        'pending' => 'Menunggu Persetujuan Admin',
+        _ => null,
+      };
 
   String get statusLabel => switch (status) {
         'completed' => 'Selesai Dilaksanakan',
@@ -249,8 +314,17 @@ class ClientEventItem {
       eventDate: json['event_date'] != null
           ? DateTime.tryParse('${json['event_date']}')
           : null,
+      startTime: jsonString(json['start_time']),
+      endTime: jsonString(json['end_time']),
       packageName: jsonNameOf(json['package']) ??
           jsonNameOf(bookingMap?['package']),
+      invoiceNumber: jsonString(bookingMap?['invoice_number']),
+      bookingStatus: jsonString(bookingMap?['status']),
+      venueName: jsonString(bookingMap?['venue_name']),
+      venueAddress: jsonString(bookingMap?['venue_address']),
+      venueCity: jsonString(bookingMap?['venue_city']),
+      venueProvince: jsonString(bookingMap?['venue_province']),
+      venueMaps: jsonString(bookingMap?['venue_maps']),
       notes: jsonString(json['notes']),
       schedules: [
         for (final item in schedulesRaw.whereType<Map>())

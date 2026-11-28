@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +17,6 @@ import 'package:w51/features/vendors/presentation/widgets/category_grid.dart';
 import 'package:w51/features/vendors/presentation/widgets/featured_vendor_card.dart';
 import 'package:w51/features/vendors/presentation/widgets/vendor_filter_sheet.dart';
 import 'package:w51/features/vendors/presentation/widgets/vendors_help_banner.dart';
-import 'package:w51/features/vendors/presentation/widgets/vendors_promo_banner.dart';
 import 'package:w51/features/vendors/presentation/widgets/vendors_search_section.dart';
 import 'package:w51/features/vendors/presentation/widgets/vendors_top_bar.dart';
 import 'package:w51/features/contact/presentation/contact_actions.dart';
@@ -29,21 +30,40 @@ class VendorPage extends ConsumerStatefulWidget {
 
 class _VendorPageState extends ConsumerState<VendorPage> {
   final _search = TextEditingController();
+  Timer? _debounce;
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
-    _search.addListener(() => setState(() {}));
+    _search.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    final next = _search.text.trim().toLowerCase();
+    if (next == _query) return;
+    _debounce?.cancel();
+    // Saat teks dihapus habis, perbarui seketika tanpa jeda.
+    if (next.isEmpty) {
+      setState(() => _query = '');
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted && _query != next) {
+        setState(() => _query = next);
+      }
+    });
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   List<FeaturedVendor> _filter(List<FeaturedVendor> all, VendorFilter filter) {
-    final q = _search.text.trim().toLowerCase();
+    final q = _query;
     return all.where((v) {
       if (!filter.matches(v)) return false;
       if (q.isEmpty) return true;
@@ -92,102 +112,130 @@ class _VendorPageState extends ConsumerState<VendorPage> {
 
   Widget _buildContent(VendorsData data, VendorFilter filter) {
     const gap = SizedBox(height: AppSpacing.lg);
+    const hPad = EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding);
     final featured = _filter(data.featured, filter);
-    final isFiltering = _search.text.trim().isNotEmpty || filter.isActive;
+    final isFiltering = _query.isNotEmpty || filter.isActive;
     final controller = ref.read(vendorFilterProvider.notifier);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding,
-        AppSpacing.md,
-        AppSpacing.screenPadding,
-        AppSpacing.lg,
-      ),
-      children: [
-        VendorsTopBar(
-          onChat: () => contactAdmin(context, ref),
-          onProfile: () => context.go(AppRoutes.myWedding),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        VendorsSearchSection(
-          controller: _search,
-          popular: data.popularSearches,
-          filter: filter,
-          onOpenFilter: () => _openFilter(data),
-          onResetFilter: controller.reset,
-        ),
-        gap,
-        // Kategori hanya tampil di keadaan awal (belum mencari / menyaring).
-        if (!isFiltering) ...[
-          SectionHeader(
-            eyebrow: 'Kurasi Spesialis',
-            eyebrowColor: AppColors.primary,
-            title: 'Eksplorasi Kategori',
-            trailing: Text(
-              '${data.categories.length + data.quickCategories.length} Layanan',
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-              ),
-            ),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.md,
+            AppSpacing.screenPadding,
+            0,
           ),
-          const SizedBox(height: 12),
-          CategoryGrid(
-            categories: data.categories,
-            onSelected: (c) => controller.setCategory(c.label),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final q in data.quickCategories)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      avatar: Icon(q.icon, size: 18, color: AppColors.primary),
-                      label: Text(q.label),
-                      onPressed: () => controller.setCategory(q.label),
-                      backgroundColor: AppColors.surface,
-                      side: const BorderSide(color: AppColors.outline),
-                      shape: const StadiumBorder(),
+                VendorsTopBar(
+                  onChat: () => contactAdmin(context, ref),
+                  onProfile: () => context.go(AppRoutes.myWedding),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                VendorsSearchSection(
+                  controller: _search,
+                  popular: data.popularSearches,
+                  filter: filter,
+                  onOpenFilter: () => _openFilter(data),
+                  onResetFilter: controller.reset,
+                ),
+                gap,
+                if (!isFiltering) ...[
+                  SectionHeader(
+                    eyebrow: 'Kurasi Spesialis',
+                    eyebrowColor: AppColors.primary,
+                    title: 'Eksplorasi Kategori',
+                    trailing: Text(
+                      '${data.categories.length + data.quickCategories.length} Layanan',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  CategoryGrid(
+                    categories: data.categories,
+                    onSelected: (c) => controller.setCategory(c.label),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final q in data.quickCategories)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ActionChip(
+                              avatar: Icon(
+                                q.icon,
+                                size: 18,
+                                color: AppColors.primary,
+                              ),
+                              label: Text(q.label),
+                              onPressed: () => controller.setCategory(q.label),
+                              backgroundColor: AppColors.surface,
+                              side: const BorderSide(color: AppColors.outline),
+                              shape: const StadiumBorder(),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  gap,
+                ],
+                SectionHeader(
+                  eyebrow: isFiltering ? 'Hasil Pencarian' : 'Pilihan Editor',
+                  eyebrowColor: AppColors.primary,
+                  title: isFiltering
+                      ? '${featured.length} Vendor Ditemukan'
+                      : 'Featured Vendors of the Month',
+                  actionLabel: isFiltering ? 'Hapus' : null,
+                  onAction: _clearAll,
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           ),
-          gap,
-        ],
-        // Klaim voucher = aksi yang butuh login: router mengarahkan tamu ke Login.
-        VendorsPromoBanner(
-          onClaim: () => context.push(AppRoutes.cartWithVoucher('BRIDALEXPO')),
         ),
-        gap,
-        SectionHeader(
-          eyebrow: isFiltering ? 'Hasil Pencarian' : 'Pilihan Editor',
-          eyebrowColor: AppColors.primary,
-          title: isFiltering
-              ? '${featured.length} Vendor Ditemukan'
-              : 'Featured Vendors of the Month',
-          actionLabel: isFiltering ? 'Hapus' : null,
-          onAction: _clearAll,
-        ),
-        const SizedBox(height: 12),
         if (featured.isEmpty)
-          const EmptyState(
-            message: 'Vendor yang kamu cari belum ditemukan.',
-            icon: Icons.search_off,
+          const SliverPadding(
+            padding: hPad,
+            sliver: SliverToBoxAdapter(
+              child: EmptyState(
+                message: 'Vendor yang kamu cari belum ditemukan.',
+                icon: Icons.search_off,
+              ),
+            ),
           )
         else
-          FeaturedVendorGrid(
-            vendors: featured,
-            onOpen: (v) => context.push(AppRoutes.vendorDetailPath(v.id)),
-            onChat: (v) => contactVendor(context, ref, v.id),
+          SliverPadding(
+            padding: hPad,
+            sliver: FeaturedVendorSliverGrid(
+              vendors: featured,
+              onOpen: (v) => context.push(AppRoutes.vendorDetailPath(v.id)),
+              onChat: (v) => contactVendor(context, ref, v.id),
+            ),
           ),
-        gap,
-        VendorsHelpBanner(
-          onAsk: () =>
-              contactAdmin(context, ref, topic: 'konsultasi memilih vendor'),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screenPadding,
+            AppSpacing.lg,
+            AppSpacing.screenPadding,
+            AppSpacing.lg,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: VendorsHelpBanner(
+              onAsk: () => contactAdmin(
+                context,
+                ref,
+                topic: 'konsultasi memilih vendor',
+              ),
+            ),
+          ),
         ),
       ],
     );

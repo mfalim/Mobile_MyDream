@@ -70,34 +70,41 @@ class _EventCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        borderRadius: AppRadius.card,
         child: SizedBox(
           width: 260,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 135,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(
-                      url: event.photoUrl,
-                      icon: Icons.event_outlined,
-                    ),
-                    Positioned(
-                      top: 10,
-                      left: 10,
-                      child: BadgePill(
-                        event.statusLabel,
-                        background: badgeBg,
-                        foreground: badgeFg,
+              ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: AppRadius.card.topLeft,
+                  topRight: AppRadius.card.topRight,
+                ),
+                child: SizedBox(
+                  height: 135,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppImage(
+                        url: event.photoUrl,
+                        icon: Icons.event_outlined,
+                        cacheWidth: 520,
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        top: 10,
+                        left: 10,
+                        child: BadgePill(
+                          event.statusLabel,
+                          background: badgeBg,
+                          foreground: badgeFg,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Padding(
@@ -185,44 +192,51 @@ class _ArticleCard extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        borderRadius: AppRadius.card,
         child: SizedBox(
           width: 250,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 130,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(
-                      url: article.photoUrl,
-                      icon: Icons.photo_outlined,
-                    ),
-                    Positioned(
-                      top: 10,
-                      left: 10,
-                      child: BadgePill(
-                        article.category,
-                        background: AppColors.surface,
-                        foreground: AppColors.textPrimary,
+              ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: AppRadius.card.topLeft,
+                  topRight: AppRadius.card.topRight,
+                ),
+                child: SizedBox(
+                  height: 130,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppImage(
+                        url: article.photoUrl,
+                        icon: Icons.photo_outlined,
+                        cacheWidth: 500,
                       ),
-                    ),
-                    if (article.rating != null && article.rating! > 0)
                       Positioned(
                         top: 10,
-                        right: 10,
+                        left: 10,
                         child: BadgePill(
-                          '★ ${article.rating}/5',
-                          background: Colors.white,
-                          foreground: const Color(0xFFD97706),
+                          article.category,
+                          background: AppColors.surface,
+                          foreground: AppColors.textPrimary,
                         ),
                       ),
-                  ],
+                      if (article.rating != null && article.rating! > 0)
+                        Positioned(
+                          top: 10,
+                          right: 10,
+                          child: BadgePill(
+                            '★ ${article.rating}/5',
+                            background: Colors.white,
+                            foreground: const Color(0xFFD97706),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
               Padding(

@@ -75,100 +75,121 @@ class MoreStoriesList extends StatelessWidget {
           for (final s in stories)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: AppColors.surface,
-                borderRadius: AppRadius.card,
-                child: InkWell(
+              child: RepaintBoundary(
+                child: _StoryTeaserCard(
+                  story: s,
+                  meta: _meta(s),
                   onTap: () => onOpen(s),
-                  borderRadius: AppRadius.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(
-                          width: 96,
-                          height: 96,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            child: AppImage(url: s.photoUrl),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      s.category.toUpperCase(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTypography.eyebrow.copyWith(
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ),
-                                  if (s.rating != null && s.rating! > 0) ...[
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '★ ${s.rating}/5',
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFFD97706),
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                s.title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  height: 1.3,
-                                ),
-                              ),
-                              if (s.excerpt != null &&
-                                  s.excerpt!.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  s.excerpt!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 12,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                              if (_meta(s) != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  _meta(s)!,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
             ),
       ],
+    );
+  }
+}
+
+class _StoryTeaserCard extends StatelessWidget {
+  const _StoryTeaserCard({
+    required this.story,
+    required this.meta,
+    required this.onTap,
+  });
+
+  final StoryTeaser story;
+  final String? meta;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = story;
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.card,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.card,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  child: AppImage(url: s.photoUrl, cacheWidth: 300),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            s.category.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.eyebrow.copyWith(fontSize: 10),
+                          ),
+                        ),
+                        if (s.rating != null && s.rating! > 0) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            '★ ${s.rating}/5',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      s.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        height: 1.3,
+                      ),
+                    ),
+                    if (s.excerpt != null && s.excerpt!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        s.excerpt!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                    if (meta != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        meta!,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

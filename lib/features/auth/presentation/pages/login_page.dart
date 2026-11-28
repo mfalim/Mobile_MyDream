@@ -7,6 +7,7 @@ import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/core/errors/app_exceptions.dart';
 import 'package:w51/core/widgets/app_text_field.dart';
 import 'package:w51/features/auth/domain/validators.dart';
+import 'package:w51/features/auth/presentation/pages/auth_otp_page.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 import 'package:w51/features/auth/presentation/widgets/auth_layout.dart';
 import 'package:w51/features/auth/presentation/widgets/google_sign_in_button.dart';
@@ -178,10 +179,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  void _soon(String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fitur $feature akan segera hadir.')),
+  Future<void> _openForgotPassword() async {
+    final resetDone = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => const AuthOtpPage.forgotPassword()),
     );
+    if (!mounted || resetDone != true) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru.',
+          ),
+          backgroundColor: AppColors.success,
+        ),
+      );
   }
 
   Future<void> _submit() async {
@@ -202,16 +214,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     } on RoleRestrictedException catch (e) {
       if (!mounted) return;
       _showRoleRestrictedDialog(e.role);
-    } on UnauthorizedException catch (e) {
-      _showError(e.message);
-    } on ValidationException catch (e) {
-      _showError(e.message);
-    } on ServerException catch (e) {
-      _showError(e.message);
-    } on NetworkException catch (e) {
-      _showError(e.message);
     } catch (e) {
-      _showError('Login gagal: $e');
+      _showError(userMessage(e, fallback: 'Login gagal: $e'));
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -225,7 +229,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       subtitle:
           'Masuk untuk menyimpan keranjang, memesan vendor, dan melanjutkan '
           'perencanaanmu.',
-      onBack: context.canPop() ? context.pop : null,
+      onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
       fields: [
         GoogleSignInButton(
           label: 'Lanjutkan dengan Google',
@@ -257,9 +261,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed:
-                        busy ? null : () => _soon('Pemulihan kata sandi'),
-                    child: const Text('Lupa kata sandi?'),
+                    onPressed: busy ? null : _openForgotPassword,
+                    child: const Text('Lupa / Ubah kata sandi?'),
                   ),
                 )
               else

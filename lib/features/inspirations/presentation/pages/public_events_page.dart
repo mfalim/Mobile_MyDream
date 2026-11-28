@@ -66,82 +66,121 @@ class _PublicEventsPageState extends ConsumerState<PublicEventsPage> {
       ('finished', 'Selesai ($finishedCount)'),
     ];
 
+    const hPad = EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding);
+
     return RefreshIndicator(
       onRefresh: () async {
         ref.invalidate(inspirationsDataProvider);
         await ref.read(inspirationsDataProvider.future);
       },
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screenPadding,
-          AppSpacing.md,
-          AppSpacing.screenPadding,
-          AppSpacing.xl,
-        ),
-        children: [
-          Text('KALENDER KEGIATAN', style: AppTypography.eyebrow),
-          const SizedBox(height: 4),
-          Text('Event & Pameran MyDream', style: AppTypography.heading(26)),
-          const SizedBox(height: 4),
-          const Text(
-            'Ikuti pameran pernikahan, open house venue, workshop, dan sesi konsultasi bersama tim MyDream.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (key, label) in filters)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: _status == key,
-                      onSelected: (_) => setState(() => _status = key),
-                      selectedColor: AppColors.primary,
-                      labelStyle: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: _status == key
-                            ? Colors.white
-                            : AppColors.textPrimary,
-                      ),
-                      backgroundColor: AppColors.surfaceTint,
-                      side: BorderSide.none,
-                      shape: const StadiumBorder(),
-                      showCheckmark: false,
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenPadding,
+              AppSpacing.md,
+              AppSpacing.screenPadding,
+              AppSpacing.md,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('KALENDER KEGIATAN', style: AppTypography.eyebrow),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Event & Pameran MyDream',
+                    style: AppTypography.heading(26),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Ikuti pameran pernikahan, open house venue, workshop, dan sesi konsultasi bersama tim MyDream.',
+                    style:
+                        TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  ),
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final (key, label) in filters)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(label),
+                              selected: _status == key,
+                              onSelected: (_) => setState(() => _status = key),
+                              selectedColor: AppColors.primary,
+                              labelStyle: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _status == key
+                                    ? Colors.white
+                                    : AppColors.textPrimary,
+                              ),
+                              backgroundColor: AppColors.surfaceTint,
+                              side: BorderSide.none,
+                              shape: const StadiumBorder(),
+                              showCheckmark: false,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
           if (filtered.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: EmptyState(
-                message: 'Belum ada event di kategori ini.',
-                icon: Icons.event_available_outlined,
+            const SliverPadding(
+              padding: hPad,
+              sliver: SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: EmptyState(
+                    message: 'Belum ada event di kategori ini.',
+                    icon: Icons.event_available_outlined,
+                  ),
+                ),
               ),
             )
           else
-            for (final event in filtered)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: PublicEventCard(
-                  event: event,
-                  onTap: () => _openDetail(event),
+            SliverPadding(
+              padding: hPad,
+              sliver: SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) {
+                  final event = filtered[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: PublicEventCard(
+                      event: event,
+                      onTap: () => _openDetail(event),
+                    ),
+                  );
+                },
+              ),
+            ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenPadding,
+              8,
+              AppSpacing.screenPadding,
+              AppSpacing.xl,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: _EventCtaCard(
+                title: 'Ingin Diundang ke Event Berikutnya?',
+                subtitle:
+                    'Hubungi tim kami untuk info event dan pameran terbaru dari MyDream.',
+                buttonLabel: 'Hubungi via WhatsApp',
+                onPressed: () => contactAdmin(
+                  context,
+                  ref,
+                  topic: 'info event terbaru MyDream',
                 ),
               ),
-          const SizedBox(height: 8),
-          _EventCtaCard(
-            title: 'Ingin Diundang ke Event Berikutnya?',
-            subtitle:
-                'Hubungi tim kami untuk info event dan pameran terbaru dari MyDream.',
-            buttonLabel: 'Hubungi via WhatsApp',
-            onPressed: () =>
-                contactAdmin(context, ref, topic: 'info event terbaru MyDream'),
+            ),
           ),
         ],
       ),
@@ -169,46 +208,52 @@ class PublicEventCard extends StatelessWidget {
         event.timeLabel!,
     ].join(' · ');
 
+    Widget image = AppImage(
+      url: event.photoUrl,
+      icon: Icons.event_outlined,
+      cacheWidth: 680,
+    );
+    // Hanya bungkus ColorFiltered jika event sudah selesai agar kartu aktif
+    // tidak memicu alokasi saveLayer GPU saat di-scroll.
+    if (event.isFinished) {
+      image = ColorFiltered(
+        colorFilter: const ColorFilter.mode(Colors.grey, BlendMode.saturation),
+        child: image,
+      );
+    }
+
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        borderRadius: AppRadius.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              height: 170,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColorFiltered(
-                    colorFilter: event.isFinished
-                        ? const ColorFilter.mode(
-                            Colors.grey,
-                            BlendMode.saturation,
-                          )
-                        : const ColorFilter.mode(
-                            Colors.transparent,
-                            BlendMode.multiply,
-                          ),
-                    child: AppImage(
-                      url: event.photoUrl,
-                      icon: Icons.event_outlined,
+            ClipRRect(
+              borderRadius: BorderRadius.only(
+                topLeft: AppRadius.card.topLeft,
+                topRight: AppRadius.card.topRight,
+              ),
+              child: SizedBox(
+                height: 170,
+                width: double.infinity,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    image,
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: BadgePill(
+                        event.statusLabel,
+                        background: badgeBg,
+                        foreground: badgeFg,
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: BadgePill(
-                      event.statusLabel,
-                      background: badgeBg,
-                      foreground: badgeFg,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             Padding(

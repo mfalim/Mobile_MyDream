@@ -1,92 +1,88 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:w51/core/storage/local_storage.dart';
-import 'package:w51/core/storage/storage_keys.dart';
-import 'package:w51/features/cart/data/cart_codec.dart';
+import 'package:w51/app/providers/api_providers.dart';
+import 'package:w51/core/config/app_config.dart';
+import 'package:w51/core/errors/app_exceptions.dart';
+import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 import 'package:w51/features/cart/domain/entities/cart_item.dart';
 import 'package:w51/features/cart/domain/entities/custom_vendor_item.dart';
-import 'package:w51/features/cart/domain/entities/voucher.dart';
+import 'package:w51/features/packages/data/models/wedding_package_model.dart';
 
-/// MOCK: DP tetap untuk prototype. Nanti dihitung/diambil dari server.
+/// MOCK: DP tetap untuk prototype. Pada mode API dihitung 10% dari kontrak.
 const kDownPayment = 1000000;
 
 /// Aturan owner WO: pesanan custom minimal 3 vendor.
 const kMinCustomVendors = 3;
 
+const kPackageConflictMessage =
+    'Anda sudah memilih paket. Hapus paket terlebih dahulu untuk menambah vendor custom.';
+
 class CartState {
   const CartState({
     this.items = const [],
     this.customVendors = const [],
-    this.voucher,
   });
 
-  /// Paket pernikahan di keranjang.
+  /// Mapping langsung respons `GET/POST/DELETE /api/cart` Laravel (tabel `carts` & `cart_vendor`).
+  factory CartState.fromApi(Map<String, dynamic> data) {
+    final cartMeta = data['cart'] is Map
+        ? Map<String, dynamic>.from(data['cart'] as Map)
+        : const <String, dynamic>{};
+    final type = cartMeta['type']?.toString();
+
+    if (type == 'package' && data['package'] is Map) {
+      final pkg = WeddingPackageModel.fromJson(
+        Map<String, dynamic>.from(data['package'] as Map),
+      );
+      return CartState(items: [CartItem.fromPackage(pkg)]);
+    }
+
+    if (type == 'custom' && data['vendors'] is List) {
+      final vendors = [
+        for (final raw in (data['vendors'] as List).whereType<Map>())
+          CustomVendorItem.fromJson(Map<String, dynamic>.from(raw)),
+      ].where((v) => v.vendorId.isNotEmpty).toList();
+      return CartState(customVendors: vendors);
+    }
+
+    return const CartState();
+  }
+
+  /// Paket pernikahan aktif di keranjang (maksimal 1 sesuai kolom `carts.package_id`).
   final List<CartItem> items;
 
-  /// Vendor yang dipilih untuk Custom Order.
+  /// Vendor yang dipilih untuk Custom Order (tabel pivot `cart_vendor`).
   final List<CustomVendorItem> customVendors;
-  final Voucher? voucher;
 
-  bool get isEmpty => items.isEmpty && customVendors.isEmpty && voucher == null;
+  bool get isEmpty => items.isEmpty && customVendors.isEmpty;
 
   // ---- Paket ----
   List<CartItem> get selected => items.where((i) => i.selected).toList();
   int get subtotal => selected.fold(0, (sum, i) => sum + i.price);
-
-  /// Potongan voucher untuk [amount]; 0 bila tanpa voucher atau syaratnya
-  /// (belanja minimal) belum terpenuhi.
-  int discountFor(int amount) {
-    final v = voucher;
-    if (v == null || !v.isEligible(amount)) return 0;
-    return v.discountFor(amount);
-  }
-
-  int get discount => selected.isEmpty ? 0 : discountFor(subtotal);
-  int get total => subtotal - discount;
-
-  /// Ada voucher terpasang, tapi belanja minimal paket belum terpenuhi.
-  bool get voucherNotEligible {
-    final v = voucher;
-    return v != null && selected.isNotEmpty && !v.isEligible(subtotal);
-  }
+  int get total => subtotal;
 
   // ---- Custom Order ----
   int get customSubtotal => customVendors.fold(0, (sum, v) => sum + v.price);
   bool get customReady => customVendors.length >= kMinCustomVendors;
-  int get customDiscount =>
-      customVendors.isEmpty ? 0 : discountFor(customSubtotal);
-  int get customTotal => customSubtotal - customDiscount;
+  int get customTotal => customSubtotal;
 
-  bool get customVoucherNotEligible {
-    final v = voucher;
-    return v != null &&
-        customVendors.isNotEmpty &&
-        !v.isEligible(customSubtotal);
-  }
-
-  /// Custom Order sebagai satu "paket" untuk checkout; null bila belum
-  /// memenuhi syarat minimal vendor.
   CartItem? get customOrderItem =>
       customReady ? CartItem.custom(customVendors) : null;
 
-  /// Item untuk checkout/pembayaran berdasarkan id (paket atau custom).
   CartItem? orderItemFor(String id) => id == kCustomOrderId
       ? customOrderItem
       : items.where((i) => i.vendorId == id).firstOrNull;
 
-  /// Jumlah pesanan aktif: tiap paket satu, ditambah satu bila ada vendor
-  /// custom yang dipilih.
   int get orderCount => items.length + (customVendors.isEmpty ? 0 : 1);
 
   CartState copyWith({
     List<CartItem>? items,
     List<CustomVendorItem>? customVendors,
-    Voucher? voucher,
-    bool clearVoucher = false,
   }) =>
       CartState(
         items: items ?? this.items,
         customVendors: customVendors ?? this.customVendors,
-        voucher: clearVoucher ? null : (voucher ?? this.voucher),
       );
 }
 
@@ -95,15 +91,87 @@ final cartProvider = NotifierProvider<CartController, CartState>(
 );
 
 class CartController extends Notifier<CartState> {
-  /// Keranjang dipulihkan dari perangkat (disimpan oleh appStateSyncProvider).
   @override
-  CartState build() =>
-      CartCodec.decode(ref.read(localStorageProvider).getJson(kStorageCart));
+  CartState build() {
+    if (!AppConfig.useMockData) {
+      Future.microtask(refresh);
+    }
+    return const CartState();
+  }
 
-  /// Paket yang sama tidak ditambahkan dua kali.
-  void add(CartItem item) {
-    if (state.items.any((i) => i.vendorId == item.vendorId)) return;
-    state = state.copyWith(items: [...state.items, item]);
+  Future<bool> _canSyncRemote() async {
+    final user = ref.read(authProvider);
+    if (user != null && user.role != null && user.role != 'client') {
+      return false;
+    }
+    try {
+      final token = await ref.read(tokenStorageProvider).read();
+      return token != null && token.isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _applyRemote(Object? raw) {
+    if (raw is Map) {
+      state = CartState.fromApi(Map<String, dynamic>.from(raw));
+    }
+  }
+
+  Future<void> refresh() async {
+    if (!await _canSyncRemote()) return;
+    try {
+      final raw = await ref.read(apiClientProvider).get('/cart');
+      _applyRemote(raw);
+    } catch (_) {
+      // Abaikan gangguan jaringan sementara saat pemuatan latar belakang
+    }
+  }
+
+  Future<void> syncAfterLogin() async {
+    if (!await _canSyncRemote()) return;
+    final pendingPackage = state.items.firstOrNull;
+    final pendingVendors = List<CustomVendorItem>.from(state.customVendors);
+
+    try {
+      final api = ref.read(apiClientProvider);
+      if (pendingPackage != null) {
+        final raw = await api.post(
+          '/cart/packages/${Uri.encodeComponent(pendingPackage.vendorId)}',
+        );
+        _applyRemote(raw);
+        return;
+      }
+      if (pendingVendors.isNotEmpty) {
+        Object? lastRaw;
+        for (final v in pendingVendors) {
+          lastRaw = await api.post(
+            '/cart/vendors/${Uri.encodeComponent(v.vendorId)}',
+          );
+        }
+        if (lastRaw != null) _applyRemote(lastRaw);
+        return;
+      }
+      await refresh();
+    } catch (_) {
+      await refresh();
+    }
+  }
+
+  Future<void> add(CartItem item) async {
+    final previous = state;
+    state = state.copyWith(items: [item], customVendors: const []);
+
+    if (!await _canSyncRemote()) return;
+    try {
+      final raw = await ref
+          .read(apiClientProvider)
+          .post('/cart/packages/${Uri.encodeComponent(item.vendorId)}');
+      _applyRemote(raw);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
   void toggle(String vendorId) {
@@ -115,35 +183,77 @@ class CartController extends Notifier<CartState> {
     );
   }
 
-  /// Menghapus paket; id [kCustomOrderId] mengosongkan Custom Order
-  /// (dipakai setelah pembayaran).
-  void remove(String vendorId) {
+  Future<void> remove(String vendorId) async {
+    final previous = state;
     if (vendorId == kCustomOrderId) {
       state = state.copyWith(customVendors: const []);
-      return;
+    } else {
+      state = state.copyWith(
+        items: state.items.where((i) => i.vendorId != vendorId).toList(),
+      );
     }
-    state = state.copyWith(
-      items: state.items.where((i) => i.vendorId != vendorId).toList(),
-    );
+
+    if (!await _canSyncRemote()) return;
+    try {
+      final raw = await ref.read(apiClientProvider).delete('/cart');
+      _applyRemote(raw);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
-  /// Vendor yang sama tidak ditambahkan dua kali.
-  void addCustomVendor(CustomVendorItem vendor) {
+  Future<void> addCustomVendor(CustomVendorItem vendor) async {
+    if (state.items.isNotEmpty) {
+      throw const ValidationException(kPackageConflictMessage);
+    }
     if (state.customVendors.any((v) => v.vendorId == vendor.vendorId)) return;
+
+    final previous = state;
     state = state.copyWith(customVendors: [...state.customVendors, vendor]);
+
+    if (!await _canSyncRemote()) return;
+    try {
+      final raw = await ref
+          .read(apiClientProvider)
+          .post('/cart/vendors/${Uri.encodeComponent(vendor.vendorId)}');
+      _applyRemote(raw);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
-  void removeCustomVendor(String vendorId) {
+  Future<void> removeCustomVendor(String vendorId) async {
+    final previous = state;
     state = state.copyWith(
       customVendors:
           state.customVendors.where((v) => v.vendorId != vendorId).toList(),
     );
+
+    if (!await _canSyncRemote()) return;
+    try {
+      final raw = await ref
+          .read(apiClientProvider)
+          .delete('/cart/vendors/${Uri.encodeComponent(vendorId)}');
+      _applyRemote(raw);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
   }
 
-  /// Memasang voucher, atau melepasnya bila [voucher] null.
-  void selectVoucher(Voucher? voucher) =>
-      state = state.copyWith(voucher: voucher, clearVoucher: voucher == null);
+  Future<void> clear({bool remote = true}) async {
+    final previous = state;
+    state = const CartState();
 
-  /// Mengosongkan keranjang, Custom Order, dan voucher (mis. saat keluar akun).
-  void clear() => state = const CartState();
+    if (!remote || !await _canSyncRemote()) return;
+    try {
+      final raw = await ref.read(apiClientProvider).delete('/cart');
+      _applyRemote(raw);
+    } catch (_) {
+      state = previous;
+      rethrow;
+    }
+  }
 }

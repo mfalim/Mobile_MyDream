@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:w51/features/cart/data/datasources/voucher_remote_datasource.dart';
 import 'package:w51/features/info/data/datasources/info_remote_datasource.dart';
 import 'package:w51/features/inspirations/data/datasources/inspirations_remote_datasource.dart';
 import 'package:w51/features/notifications/data/datasources/notifications_remote_datasource.dart';
@@ -135,23 +134,9 @@ void main() {
     expect(adapter.requests.last.uri.path, '/api/support/reports');
   });
 
-  test('voucher, rekening, dan notifikasi dipetakan dari respons server',
-      () async {
+  test('rekening dan notifikasi dipetakan dari respons server', () async {
     final adapter = FakeAdapter((request) {
       switch (request.uri.path) {
-        case '/api/vouchers':
-          return jsonResponse({
-            'data': [
-              {
-                'code': 'DREAM',
-                'title': 'Potongan',
-                'type': 'fixed',
-                'value': 5000000,
-                'min_spend': 50000000,
-                'valid_until': '2026-12-31',
-              },
-            ],
-          });
         case '/api/bank-accounts':
           return jsonResponse({
             'data': [
@@ -181,11 +166,9 @@ void main() {
     final api = fakeApiClient(adapter);
     addTearDown(api.close);
 
-    final vouchers = await VoucherRemoteDatasource(api).fetch();
     final accounts = await PaymentsRemoteDatasource(api).fetchBankAccounts();
     final notifications = await NotificationsRemoteDatasource(api).fetch();
 
-    expect(vouchers.single.discountFor(60000000), 5000000);
     expect(accounts.single.id, '1');
     expect(notifications.single.kind.name, 'payment');
     expect(notifications.single.read, isFalse);

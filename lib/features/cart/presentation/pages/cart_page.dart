@@ -2,30 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
-import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_spacing.dart';
 import 'package:w51/app/theme/app_typography.dart';
+import 'package:w51/core/config/app_features.dart';
+import 'package:w51/core/errors/app_exceptions.dart';
 import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/widgets/empty_state.dart';
 import 'package:w51/features/cart/presentation/providers/cart_provider.dart';
-import 'package:w51/features/cart/presentation/providers/voucher_provider.dart';
 import 'package:w51/features/cart/presentation/widgets/cart_checkout_bar.dart';
 import 'package:w51/features/cart/presentation/widgets/cart_info_blocks.dart';
 import 'package:w51/features/cart/presentation/widgets/cart_item_card.dart';
 import 'package:w51/features/cart/presentation/widgets/cart_summary_card.dart';
 import 'package:w51/features/cart/presentation/widgets/cart_tab_switcher.dart';
 import 'package:w51/features/cart/presentation/widgets/custom_order_section.dart';
-import 'package:w51/features/cart/presentation/widgets/voucher_sheet.dart';
 import 'package:w51/features/contact/presentation/contact_actions.dart';
 import 'package:w51/features/my_wedding/domain/entities/couple_profile.dart';
 import 'package:w51/features/my_wedding/presentation/providers/couple_provider.dart';
-import 'package:w51/core/config/app_features.dart';
 
 class CartPage extends ConsumerStatefulWidget {
-  const CartPage({this.claimCode, this.initialTab = 0, super.key});
-
-  /// Kode voucher yang langsung dipasang (dari tombol "Klaim Voucher").
-  final String? claimCode;
+  const CartPage({this.initialTab = 0, super.key});
 
   /// 0 = Paket Pernikahan, 1 = Custom Order.
   final int initialTab;
@@ -40,10 +35,23 @@ class _CartPageState extends ConsumerState<CartPage> {
   @override
   void initState() {
     super.initState();
-    final code = widget.claimCode;
-    if (code != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _claim(code));
+    final initial = ref.read(cartProvider);
+    if (widget.initialTab == 0 &&
+        initial.items.isEmpty &&
+        initial.customVendors.isNotEmpty) {
+      _tab = 1;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await ref.read(cartProvider.notifier).refresh();
+      if (!mounted) return;
+      final latest = ref.read(cartProvider);
+      if (widget.initialTab == 0 &&
+          _tab == 0 &&
+          latest.items.isEmpty &&
+          latest.customVendors.isNotEmpty) {
+        setState(() => _tab = 1);
+      }
+    });
   }
 
   void _snack(String message) {
@@ -52,39 +60,13 @@ class _CartPageState extends ConsumerState<CartPage> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _claim(String code) async {
-    final vouchers = await ref.read(vouchersProvider.future);
-    if (!mounted) return;
-    final voucher = vouchers.where((v) => v.code == code).firstOrNull;
-    if (voucher == null) {
-      _snack('Voucher tidak ditemukan.');
-      return;
+  Future<void> _runCartAction(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      _snack(userMessage(e, fallback: 'Gagal memperbarui keranjang.'));
     }
-    ref.read(cartProvider.notifier).selectVoucher(voucher);
-    final cart = ref.read(cartProvider);
-    final hasItems = cart.items.isNotEmpty || cart.customVendors.isNotEmpty;
-    _snack(
-      hasItems
-          ? 'Voucher ${voucher.code} dipasang.'
-          : 'Voucher ${voucher.code} siap dipakai. Pilih paket atau vendor '
-              'untuk menggunakannya.',
-    );
-  }
-
-  Future<void> _pickVoucher() async {
-    final vouchers = await ref.read(vouchersProvider.future);
-    if (!mounted) return;
-    final cart = ref.read(cartProvider);
-    final code = await showVoucherSheet(
-      context,
-      vouchers: vouchers,
-      selectedCode: cart.voucher?.code,
-      amount: _tab == 1 ? cart.customSubtotal : cart.subtotal,
-    );
-    if (code == null || !mounted) return;
-    ref.read(cartProvider.notifier).selectVoucher(
-          code.isEmpty ? null : vouchers.firstWhere((v) => v.code == code),
-        );
   }
 
   void _back() {
@@ -165,24 +147,6 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
   }
 
-  Widget _voucherTile(CartState cart, {required bool custom}) {
-    final v = cart.voucher;
-    final notEligible =
-        custom ? cart.customVoucherNotEligible : cart.voucherNotEligible;
-    final discount = custom ? cart.customDiscount : cart.discount;
-    final subtitle = v == null
-        ? 'Pilih voucher untuk hemat lebih banyak'
-        : notEligible
-            ? 'Kupon ${v.code}: belanja minimal ${formatRupiah(v.minSpend)} '
-                'belum terpenuhi'
-            : "Kupon '${v.code}' dipasang (hemat ${formatRupiah(discount)})";
-    return VoucherTile(
-      subtitle: subtitle,
-      subtitleColor: notEligible ? AppColors.error : AppColors.primary,
-      onTap: _pickVoucher,
-    );
-  }
-
   List<Widget> _packageContent(
     CartState cart,
     CartController controller,
@@ -208,7 +172,8 @@ class _CartPageState extends ConsumerState<CartPage> {
           child: CartItemCard(
             item: item,
             onToggle: () => controller.toggle(item.vendorId),
-            onRemove: () => controller.remove(item.vendorId),
+            onRemove: () =>
+                _runCartAction(() => controller.remove(item.vendorId)),
             onChat: () => contactAdmin(context, ref, topic: item.packageTitle),
             onOpenPackage: () =>
                 context.push(AppRoutes.packageDetailPath(item.vendorId)),
@@ -218,11 +183,9 @@ class _CartPageState extends ConsumerState<CartPage> {
         EstimateCard(dateLabel: formatDateId(couple.weddingDate)),
         const SizedBox(height: 12),
       ],
-      _voucherTile(cart, custom: false),
-      const SizedBox(height: 12),
       CartSummaryCard(
         subtotal: cart.subtotal,
-        discount: cart.discount,
+        discount: 0,
         total: cart.total,
         deposit: kDownPayment,
         onTerms: () => context.push(
@@ -260,7 +223,8 @@ class _CartPageState extends ConsumerState<CartPage> {
           child: CustomVendorTile(
             item: v,
             onOpen: () => context.push(AppRoutes.vendorDetailPath(v.vendorId)),
-            onRemove: () => controller.removeCustomVendor(v.vendorId),
+            onRemove: () =>
+                _runCartAction(() => controller.removeCustomVendor(v.vendorId)),
           ),
         ),
       OutlinedButton.icon(
@@ -274,11 +238,9 @@ class _CartPageState extends ConsumerState<CartPage> {
         EstimateCard(dateLabel: formatDateId(couple.weddingDate)),
         const SizedBox(height: 12),
       ],
-      _voucherTile(cart, custom: true),
-      const SizedBox(height: 12),
       CartSummaryCard(
         subtotal: cart.customSubtotal,
-        discount: cart.customDiscount,
+        discount: 0,
         total: cart.customTotal,
         deposit: kDownPayment,
         onTerms: () => context.push(

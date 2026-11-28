@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
 import 'package:w51/app/theme/app_colors.dart';
+import 'package:w51/app/theme/app_typography.dart';
 import 'package:w51/core/widgets/app_text_field.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 import 'package:w51/features/member/presentation/providers/member_provider.dart';
@@ -107,7 +108,7 @@ class _MemberCompleteProfilePageState
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Profil Kru Operasional'),
+        title: Text('Profil Kru Operasional', style: AppTypography.heading(20)),
         backgroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -164,11 +165,7 @@ class _MemberCompleteProfilePageState
                         children: [
                           Text(
                             user?.name ?? 'Kru Member',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
-                            ),
+                            style: AppTypography.heading(19),
                           ),
                           const SizedBox(height: 2),
                           Text(
@@ -205,13 +202,9 @@ class _MemberCompleteProfilePageState
               const SizedBox(height: 20),
 
               // Identitas Radio HT
-              const Text(
+              Text(
                 'Identitas Komunikasi Lapangan',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.heading(18),
               ),
               const SizedBox(height: 4),
               const Text(
@@ -263,13 +256,9 @@ class _MemberCompleteProfilePageState
               const SizedBox(height: 24),
 
               // Kontak Darurat
-              const Text(
+              Text(
                 'Kontak Darurat (Opsional)',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.heading(18),
               ),
               const SizedBox(height: 4),
               const Text(

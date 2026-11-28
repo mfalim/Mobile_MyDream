@@ -22,7 +22,7 @@ class DealsSection extends StatelessWidget {
   /// Kartu diketuk: buka detail.
   final ValueChanged<DealItem> onOpen;
 
-  /// Tombol di kartu: pasang voucher bila ada, selain itu buka detail.
+  /// Tombol di kartu: buka detail paket.
   final ValueChanged<DealItem> onAction;
   final VoidCallback? onSeeAll;
 
@@ -71,26 +71,30 @@ class _DealCard extends StatelessWidget {
     final tag = deal.tag;
     final location = deal.locationLabel;
     final original = deal.originalPrice;
-    final hasVoucher = deal.voucherCode != null;
 
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
-      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
+        borderRadius: AppRadius.card,
         child: SizedBox(
           width: 280,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                height: 170,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(url: deal.photoUrl),
+              ClipRRect(
+                borderRadius: BorderRadius.only(
+                  topLeft: AppRadius.card.topLeft,
+                  topRight: AppRadius.card.topRight,
+                ),
+                child: SizedBox(
+                  height: 170,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AppImage(url: deal.photoUrl, cacheWidth: 560),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -160,6 +164,7 @@ class _DealCard extends StatelessWidget {
                   ],
                 ),
               ),
+              ),
               Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -204,15 +209,8 @@ class _DealCard extends StatelessWidget {
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: onAction,
-                      icon: Icon(
-                        hasVoucher
-                            ? Icons.local_offer_outlined
-                            : Icons.arrow_forward,
-                        size: 18,
-                      ),
-                      label: Text(
-                        hasVoucher ? 'Klaim Voucher Deal' : 'Lihat Paket',
-                      ),
+                      icon: const Icon(Icons.arrow_forward, size: 18),
+                      label: const Text('Lihat Paket'),
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.coral,
                         foregroundColor: Colors.white,

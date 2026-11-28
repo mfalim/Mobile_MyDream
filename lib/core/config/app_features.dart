@@ -19,8 +19,8 @@ abstract final class AppFeatures {
   /// Papan Visi Pernikahan di Profil. Menunggu desain dan data.
   static const visionBoard = false;
 
-  /// "Lupa kata sandi?" di Login. Butuh API.
-  static const passwordRecovery = false;
+  /// "Lupa kata sandi?" di Login (via OTP Email).
+  static const passwordRecovery = true;
 
   /// Klaim escrow/rekening bersama, "dana cair setelah H+1", biaya escrow
   /// GRATIS, "pajak & asuransi venue", asistensi 24/7, dan jaminan deposit di

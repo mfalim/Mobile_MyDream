@@ -7,8 +7,7 @@ import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 /// Mode data contoh memakai penyimpanan di memori; mode API memakai
 /// penyimpanan aman.
 final tokenStorageProvider = Provider<TokenStorage>(
-  (ref) =>
-      AppConfig.useMockData ? MemoryTokenStorage() : const SecureTokenStorage(),
+  (ref) => AppConfig.useMockData ? MemoryTokenStorage() : SecureTokenStorage(),
 );
 
 /// Klien API tunggal untuk seluruh app. Selalu tersedia meski mode mock aktif

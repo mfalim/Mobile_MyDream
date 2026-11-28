@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
 import 'package:w51/app/theme/app_colors.dart';
+import 'package:w51/app/theme/app_typography.dart';
 import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
+import 'package:w51/features/inspirations/presentation/widgets/inspiration_tabs.dart';
+import 'package:w51/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:w51/features/notifications/presentation/widgets/notification_bell_button.dart';
 import '../../domain/entities/member_dashboard_data.dart';
 import '../../domain/entities/member_event.dart';
 import '../../domain/entities/member_schedule.dart';
@@ -18,22 +22,9 @@ class MemberDashboardPage extends ConsumerStatefulWidget {
       _MemberDashboardPageState();
 }
 
-class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
+  int _selectedTab = 0;
   String _scheduleFilter = 'all'; // 'all', 'pending', 'approved'
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
 
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
@@ -160,12 +151,9 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
                       children: [
                         Text(
                           event.eventName,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTypography.heading(20),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           'Tim Pelaksana (${event.teamMembers.length} Orang)',
                           style: const TextStyle(
@@ -380,110 +368,130 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
   Widget build(BuildContext context) {
     final dashboardAsync = ref.watch(memberDashboardProvider);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        context.go(AppRoutes.home);
-      },
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.badge_rounded, color: Colors.white, size: 20),
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(7),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.badge_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'CREW WORKSPACE',
+                          style: AppTypography.eyebrow.copyWith(
+                            fontSize: 10,
+                            letterSpacing: 1.4,
+                            color: AppColors.gold,
+                          ),
+                        ),
+                        Text(
+                          'Workspace Kru WO',
+                          style: AppTypography.heading(22),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const NotificationBellButton(),
+                  IconButton(
+                    tooltip: 'Lengkapi / Ubah Profil',
+                    icon: const Icon(
+                      Icons.edit_note_rounded,
+                      color: AppColors.primary,
+                    ),
+                    onPressed: () =>
+                        context.push(AppRoutes.memberCompleteProfile),
+                  ),
+                  IconButton(
+                    tooltip: 'Keluar',
+                    icon: const Icon(
+                      Icons.logout_rounded,
+                      color: AppColors.error,
+                    ),
+                    onPressed: _logout,
+                  ),
+                ],
               ),
-              const SizedBox(width: 10),
-              const Text(
-                'Workspace Kru WO',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: InspirationTabs(
+                labels: const ['Tugas', 'Event Saya', 'Profil & Fee'],
+                selected: _selectedTab,
+                onChanged: (i) => setState(() => _selectedTab = i),
               ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Jelajahi Beranda & Vendor',
-              icon: const Icon(Icons.explore_outlined, color: AppColors.primary),
-              onPressed: () => context.go(AppRoutes.home),
             ),
-            IconButton(
-              tooltip: 'Lengkapi / Ubah Profil',
-              icon: const Icon(Icons.edit_note_rounded, color: AppColors.primary),
-              onPressed: () => context.push(AppRoutes.memberCompleteProfile),
-            ),
-            IconButton(
-              tooltip: 'Keluar',
-              icon: const Icon(Icons.logout_rounded, color: AppColors.error),
-              onPressed: _logout,
-            ),
-          ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: AppColors.textSecondary,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: const [
-            Tab(icon: Icon(Icons.checklist_rtl_rounded), text: 'Tugas'),
-            Tab(icon: Icon(Icons.event_note_rounded), text: 'Event Saya'),
-            Tab(icon: Icon(Icons.account_circle_outlined), text: 'Profil & Fee'),
-          ],
-        ),
-      ),
-      body: dashboardAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-        error: (err, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.cloud_off_rounded, size: 48, color: AppColors.error),
-                const SizedBox(height: 12),
-                Text('Gagal memuat data: $err', textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () =>
-                      ref.read(memberDashboardProvider.notifier).refresh(),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba Lagi'),
+            Expanded(
+              child: dashboardAsync.when(
+                loading: () => const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
                 ),
-              ],
-            ),
-          ),
-        ),
-        data: (data) {
-          if (data == null) {
-            return const Center(child: Text('Data tidak ditemukan'));
-          }
+                error: (err, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.cloud_off_rounded,
+                          size: 48,
+                          color: AppColors.error,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Gagal memuat data: $err',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: () => ref
+                              .read(memberDashboardProvider.notifier)
+                              .refresh(),
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Coba Lagi'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                data: (data) {
+                  if (data == null) {
+                    return const Center(child: Text('Data tidak ditemukan'));
+                  }
 
-          return TabBarView(
-            controller: _tabController,
-            children: [
-              _buildSchedulesTab(data),
-              _buildEventsTab(data),
-              _buildProfileTab(data),
-            ],
-          );
-        },
+                  return IndexedStack(
+                    index: _selectedTab,
+                    children: [
+                      _buildSchedulesTab(data),
+                      _buildEventsTab(data),
+                      _buildProfileTab(data),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   // ── TAB 1: TUGAS & RUNDOWN HARI H ──────────────────────────────────────────
   Widget _buildSchedulesTab(MemberDashboardData data) {
@@ -494,77 +502,97 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
     }).toList();
 
     return RefreshIndicator(
-      onRefresh: () => ref.read(memberDashboardProvider.notifier).refresh(),
+      onRefresh: () async {
+        ref.invalidate(notificationsProvider);
+        await ref.read(memberDashboardProvider.notifier).refresh();
+      },
       color: AppColors.primary,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _buildHeaderProfileCard(data),
-          const SizedBox(height: 16),
-          _buildStatsGrid(data.stats),
-          const SizedBox(height: 20),
-
-          // Filter chips
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Rundown Lapangan',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                child: Row(
-                  children: [
-                    _buildFilterChip('all', 'Semua (${data.schedules.length})'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                        'pending', 'Pending (${data.stats.pendingSchedules})'),
-                    const SizedBox(width: 8),
-                    _buildFilterChip('approved',
-                        'Selesai (${data.stats.approvedSchedules})'),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          if (filtered.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(32),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.outline),
-              ),
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            sliver: SliverToBoxAdapter(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.task_alt_rounded,
-                      size: 44, color: Colors.grey.shade400),
-                  const SizedBox(height: 8),
+                  _buildHeaderProfileCard(data),
+                  const SizedBox(height: 16),
+                  _buildStatsGrid(data.stats),
+                  const SizedBox(height: 20),
                   Text(
-                    _scheduleFilter == 'pending'
-                        ? 'Semua tugas telah diselesaikan!'
-                        : 'Tidak ada tugas pada filter ini.',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary,
+                    'Rundown Lapangan',
+                    style: AppTypography.heading(19),
+                  ),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    child: Row(
+                      children: [
+                        _buildFilterChip(
+                          'all',
+                          'Semua (${data.schedules.length})',
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(
+                          'pending',
+                          'Pending (${data.stats.pendingSchedules})',
+                        ),
+                        const SizedBox(width: 8),
+                        _buildFilterChip(
+                          'approved',
+                          'Selesai (${data.stats.approvedSchedules})',
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
+            ),
+          ),
+          if (filtered.isEmpty)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+              sliver: SliverToBoxAdapter(
+                child: Container(
+                  padding: const EdgeInsets.all(32),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.outline),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.task_alt_rounded,
+                        size: 44,
+                        color: Colors.grey.shade400,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _scheduleFilter == 'pending'
+                            ? 'Semua tugas telah diselesaikan!'
+                            : 'Tidak ada tugas pada filter ini.',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             )
           else
-            for (final schedule in filtered) _buildScheduleCard(schedule),
-          const SizedBox(height: 24),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+              sliver: SliverList.builder(
+                itemCount: filtered.length,
+                itemBuilder: (context, index) =>
+                    _buildScheduleCard(filtered[index]),
+              ),
+            ),
         ],
       ),
     );
@@ -785,7 +813,10 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
     }
 
     return RefreshIndicator(
-      onRefresh: () => ref.read(memberDashboardProvider.notifier).refresh(),
+      onRefresh: () async {
+        ref.invalidate(notificationsProvider);
+        await ref.read(memberDashboardProvider.notifier).refresh();
+      },
       color: AppColors.primary,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -841,12 +872,9 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
                 const SizedBox(height: 10),
                 Text(
                   event.eventName,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTypography.heading(19),
                 ),
+                const SizedBox(height: 3),
                 if (event.clientName != null)
                   Text(
                     'Klien: ${event.clientName}',
@@ -939,13 +967,13 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
       paySubtext = 'Kehadiran tercatat absen.';
     } else if (event.paymentStatus == 'paid') {
       payBadgeLabel = 'Lunas Dibayar';
-      payBg = Colors.blue.shade50;
-      payText = Colors.blue.shade800;
+      payBg = Colors.green.shade50;
+      payText = AppColors.success;
       paySubtext = 'Honor sudah ditransfer oleh Admin.';
     } else if (event.paymentStatus == 'approved') {
       payBadgeLabel = 'ACC Admin Disetujui';
-      payBg = Colors.green.shade50;
-      payText = Colors.green.shade800;
+      payBg = AppColors.surfaceTint;
+      payText = AppColors.primary;
       paySubtext = 'Bayaran siap dicairkan.';
     } else if (isSubmitted) {
       payBadgeLabel = 'Menunggu ACC Admin';
@@ -1055,23 +1083,33 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Ringkasan Honorarium Kru',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+              Text(
+                'RINGKASAN HONORARIUM KRU',
+                style: AppTypography.eyebrow.copyWith(
+                  color: AppColors.gold,
+                  letterSpacing: 1.3,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 formatRupiah(data.stats.approvedFee.toInt()),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 25,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Estimasi Total: ${formatRupiah(data.stats.estimatedFee.toInt())}',
-                style: const TextStyle(color: AppColors.gold, fontSize: 13),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),
@@ -1090,13 +1128,9 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Informasi Operasional Lapangan',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
+                style: AppTypography.heading(18),
               ),
               const SizedBox(height: 12),
               _buildInfoRow('Nama Lengkap', m.name),
@@ -1205,11 +1239,7 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
                     Flexible(
                       child: Text(
                         m.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
-                        ),
+                        style: AppTypography.heading(18),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1298,7 +1328,7 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
           title: 'Event Ditugaskan',
           value: '${stats.totalEvents}',
           icon: Icons.calendar_month_outlined,
-          color: Colors.blue.shade700,
+          color: const Color(0xFFB08D57),
         ),
       ],
     );
@@ -1314,7 +1344,7 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.outline),
       ),
       child: Row(
@@ -1322,8 +1352,8 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: Icon(icon, color: color, size: 20),
           ),
@@ -1336,15 +1366,17 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage>
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                     color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                     color: AppColors.textSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,

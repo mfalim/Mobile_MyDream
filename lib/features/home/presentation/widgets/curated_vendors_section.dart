@@ -83,11 +83,13 @@ class _CuratedVendorsSectionState extends State<CuratedVendorsSection> {
           for (final vendor in vendors)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: GestureDetector(
-                onTap: () => widget.onOpen?.call(vendor),
-                child: _VendorCard(
-                  vendor: vendor,
-                  onAsk: () => widget.onAsk?.call(vendor),
+              child: RepaintBoundary(
+                child: GestureDetector(
+                  onTap: () => widget.onOpen?.call(vendor),
+                  child: _VendorCard(
+                    vendor: vendor,
+                    onAsk: () => widget.onAsk?.call(vendor),
+                  ),
                 ),
               ),
             ),
@@ -168,7 +170,7 @@ class _VendorCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppRadius.sm),
-                  child: AppImage(url: vendor.photoUrl),
+                  child: AppImage(url: vendor.photoUrl, cacheWidth: 300),
                 ),
                 if (tag != null)
                   Positioned(

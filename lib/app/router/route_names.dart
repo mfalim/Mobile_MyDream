@@ -14,10 +14,6 @@ abstract final class AppRoutes {
   static const clientBookings = '/my-bookings';
   static const clientRundown = '/my-rundown';
   static const cart = '/cart';
-
-  /// Keranjang dengan voucher yang langsung dipasang (tombol "Klaim Voucher").
-  static String cartWithVoucher(String code) =>
-      Uri(path: cart, queryParameters: {'claim': code}).toString();
   static const checkout = '/checkout';
   static const payment = '/payment';
 

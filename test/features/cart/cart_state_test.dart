@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:w51/app/providers/api_providers.dart';
+import 'package:w51/core/errors/app_exceptions.dart';
+import 'package:w51/core/storage/token_storage.dart';
 import 'package:w51/features/cart/domain/entities/cart_item.dart';
-import 'package:w51/features/cart/domain/entities/voucher.dart';
-import 'package:w51/features/cart/presentation/providers/cart_provider.dart';
 import 'package:w51/features/cart/domain/entities/custom_vendor_item.dart';
+import 'package:w51/features/cart/presentation/providers/cart_provider.dart';
+
+import '../../helpers/fake_api.dart';
 
 CartItem _item(String id, int price) => CartItem(
       vendorId: id,
@@ -20,27 +24,6 @@ CartItem _item(String id, int price) => CartItem(
       cashbackPercent: 2.5,
       installmentMonths: 24,
     );
-
-const _fixed = Voucher(
-  code: 'FIX',
-  title: 'Potongan Rp 5 Juta',
-  description: '',
-  type: VoucherType.fixed,
-  value: 5000000,
-  minSpend: 50000000,
-  validUntilLabel: '-',
-);
-
-const _bigPercent = Voucher(
-  code: 'BIG',
-  title: 'Diskon 10%',
-  description: '',
-  type: VoucherType.percent,
-  value: 10,
-  maxDiscount: 15000000,
-  minSpend: 300000000,
-  validUntilLabel: '-',
-);
 
 CustomVendorItem _vendor(String id, int price) => CustomVendorItem(
       vendorId: id,
@@ -61,168 +44,128 @@ void main() {
   CartController controller() => container.read(cartProvider.notifier);
   CartState state() => container.read(cartProvider);
 
-  test('keranjang kosong: total 0, tanpa voucher dan tanpa potongan', () {
+  test('keranjang kosong: total 0', () {
     expect(state().items, isEmpty);
-    expect(state().voucher, isNull);
     expect(state().subtotal, 0);
-    expect(state().discount, 0);
     expect(state().total, 0);
   });
 
-  test('satu item tanpa voucher: total = harga', () {
-    controller().add(_item('a', 247459800));
+  test('satu paket aktif: memilih paket baru menggantikan paket lama', () async {
+    await controller().add(_item('a', 100000000));
+    expect(state().items.single.vendorId, 'a');
+
+    await controller().add(_item('b', 247459800));
+    expect(state().items.single.vendorId, 'b');
     expect(state().subtotal, 247459800);
-    expect(state().discount, 0);
     expect(state().total, 247459800);
   });
 
-  test('voucher nominal tetap mengurangi total', () {
-    controller().add(_item('a', 247459800));
-    controller().selectVoucher(_fixed);
-    expect(state().discount, 5000000);
-    expect(state().total, 242459800);
-    expect(state().voucherNotEligible, isFalse);
-  });
-
-  test('voucher belum berlaku bila belanja di bawah minimum', () {
-    controller().add(_item('a', 247459800));
-    controller().selectVoucher(_bigPercent);
-    expect(state().discount, 0);
-    expect(state().voucherNotEligible, isTrue);
-    expect(state().total, 247459800);
-
-    // Belanja bertambah sehingga memenuhi minimum (494.919.600 >= 300 jt).
-    controller().add(_item('b', 247459800));
-    expect(state().voucherNotEligible, isFalse);
-    expect(state().discount, 15000000); // 10% dibatasi maksimal 15 jt
-  });
-
-  test('melepas voucher mengembalikan total penuh', () {
-    controller().add(_item('a', 100000000));
-    controller().selectVoucher(_fixed);
-    expect(state().discount, 5000000);
-    controller().selectVoucher(null);
-    expect(state().voucher, isNull);
-    expect(state().discount, 0);
-  });
-
-  test('paket yang sama tidak ditambahkan dua kali', () {
-    controller().add(_item('a', 100));
-    controller().add(_item('a', 100));
-    expect(state().items.length, 1);
-  });
-
-  test('item yang tidak dicentang tidak dihitung', () {
-    controller().add(_item('a', 10000000));
-    controller().add(_item('b', 20000000));
-    expect(state().subtotal, 30000000);
-
+  test('item yang tidak dicentang tidak dihitung', () async {
+    await controller().add(_item('a', 100000000));
     controller().toggle('a');
-    expect(state().selected.length, 1);
-    expect(state().subtotal, 20000000);
-
-    controller().toggle('b');
     expect(state().selected, isEmpty);
     expect(state().total, 0);
   });
 
-  test(
-      'tanpa item terpilih voucher tidak memberi potongan dan tanpa peringatan',
-      () {
-    controller().add(_item('a', 100000000));
-    controller().selectVoucher(_fixed);
-    controller().toggle('a');
-    expect(state().discount, 0);
-    expect(state().voucherNotEligible, isFalse);
-  });
-
-  test('remove menghapus item, clear menghapus item dan voucher', () {
-    controller().add(_item('a', 100));
-    controller().add(_item('b', 200));
-    controller().remove('a');
-    expect(state().items.map((i) => i.vendorId), ['b']);
-
-    controller().selectVoucher(_fixed);
-    controller().clear();
-    expect(state().items, isEmpty);
-    expect(state().voucher, isNull);
+  test('menolak tambah vendor custom bila paket sudah dipilih (aturan tabel carts)', () async {
+    await controller().add(_item('paket-1', 90000000));
+    expect(
+      () => controller().addCustomVendor(_vendor('v1', 10000000)),
+      throwsA(isA<ValidationException>()),
+    );
   });
 
   group('custom order', () {
-    test('baru siap setelah $kMinCustomVendors vendor', () {
-      controller().addCustomVendor(_vendor('a', 10000000));
-      controller().addCustomVendor(_vendor('b', 20000000));
+    test('baru siap setelah $kMinCustomVendors vendor', () async {
+      await controller().addCustomVendor(_vendor('a', 10000000));
+      await controller().addCustomVendor(_vendor('b', 20000000));
       expect(state().customReady, isFalse);
       expect(state().customOrderItem, isNull);
 
-      controller().addCustomVendor(_vendor('c', 30000000));
+      await controller().addCustomVendor(_vendor('c', 30000000));
       expect(state().customReady, isTrue);
       final item = state().customOrderItem!;
       expect(item.isCustom, isTrue);
       expect(item.vendorId, kCustomOrderId);
       expect(item.price, 60000000);
-      expect(state().customSubtotal, 60000000);
     });
 
-    test('vendor yang sama tidak ditambahkan dua kali', () {
-      controller().addCustomVendor(_vendor('a', 100));
-      controller().addCustomVendor(_vendor('a', 100));
+    test('memilih paket mengosongkan custom order sebelumnya', () async {
+      await controller().addCustomVendor(_vendor('a', 10000000));
       expect(state().customVendors.length, 1);
-    });
 
-    test('menghapus vendor menurunkan syarat minimal', () {
-      for (final id in ['a', 'b', 'c']) {
-        controller().addCustomVendor(_vendor(id, 1000000));
-      }
-      expect(state().customReady, isTrue);
-      controller().removeCustomVendor('b');
-      expect(state().customReady, isFalse);
-      expect(state().customVendors.map((v) => v.vendorId), ['a', 'c']);
-    });
-
-    test('voucher dihitung dari jumlah vendor, dengan syarat minimum', () {
-      for (final id in ['a', 'b', 'c']) {
-        controller().addCustomVendor(_vendor(id, 20000000)); // 60 jt
-      }
-      controller().selectVoucher(_fixed); // minimal 50 jt
-      expect(state().customDiscount, 5000000);
-      expect(state().customTotal, 55000000);
-      expect(state().customVoucherNotEligible, isFalse);
-
-      controller().removeCustomVendor('c'); // 40 jt < 50 jt
-      expect(state().customDiscount, 0);
-      expect(state().customVoucherNotEligible, isTrue);
-    });
-
-    test('orderItemFor: paket dan custom dibedakan lewat id', () {
-      controller().add(_item('paket-1', 90000000));
-      for (final id in ['a', 'b', 'c']) {
-        controller().addCustomVendor(_vendor(id, 1000000));
-      }
-      expect(state().orderItemFor('paket-1')?.price, 90000000);
-      expect(state().orderItemFor(kCustomOrderId)?.price, 3000000);
-      expect(state().orderItemFor('tidak-ada'), isNull);
-    });
-
-    test('remove(kCustomOrderId) mengosongkan custom, paket tidak ikut', () {
-      controller().add(_item('paket-1', 90000000));
-      controller().addCustomVendor(_vendor('a', 1000000));
-      expect(state().orderCount, 2);
-
-      controller().remove(kCustomOrderId);
+      await controller().add(_item('paket-1', 95000000));
       expect(state().customVendors, isEmpty);
-      expect(state().items.length, 1);
-      expect(state().orderCount, 1);
+      expect(state().items.single.vendorId, 'paket-1');
+    });
+  });
+
+  test('sinkronisasi penuh dengan endpoint /api/cart Laravel', () async {
+    final tokens = MemoryTokenStorage();
+    await tokens.write('sanctum-test-token');
+
+    final adapter = FakeAdapter((req) {
+      if (req.method == 'POST' && req.uri.path == '/api/cart/packages/2') {
+        return jsonResponse({
+          'data': {
+            'cart': {'type': 'package', 'package_id': 2, 'vendor_ids': []},
+            'package': {
+              'id': 2,
+              'slug': 'paket-royal',
+              'name': 'Paket Royal',
+              'guest_capacity': 300,
+              'price': 95000000,
+              'vendors': [
+                {'id': 10, 'name': 'Vendor A', 'category': 'Dekorasi', 'price': 95000000},
+              ],
+            },
+            'vendors': [],
+            'total_price': 95000000,
+          },
+        });
+      }
+      if (req.method == 'DELETE' && req.uri.path == '/api/cart') {
+        return jsonResponse({
+          'data': {
+            'cart': {'type': null, 'package_id': null, 'vendor_ids': []},
+            'package': null,
+            'vendors': [],
+            'total_price': 0,
+          },
+        });
+      }
+      return jsonResponse({
+        'data': {
+          'cart': {'type': 'custom', 'package_id': null, 'vendor_ids': [5]},
+          'package': null,
+          'vendors': [
+            {'id': 5, 'name': 'Sora Visual', 'category': {'name': 'Photo'}, 'city': 'Jember', 'price': 18500000},
+          ],
+          'total_price': 18500000,
+        },
+      });
     });
 
-    test('clear mengosongkan paket, custom, dan voucher', () {
-      controller().add(_item('paket-1', 100));
-      controller().addCustomVendor(_vendor('a', 100));
-      controller().selectVoucher(_fixed);
-      controller().clear();
-      expect(state().items, isEmpty);
-      expect(state().customVendors, isEmpty);
-      expect(state().voucher, isNull);
-    });
+    final api = fakeApiClient(adapter, tokens: tokens);
+    addTearDown(api.close);
+
+    final remoteContainer = ProviderContainer(
+      overrides: [
+        tokenStorageProvider.overrideWithValue(tokens),
+        apiClientProvider.overrideWithValue(api),
+      ],
+    );
+    addTearDown(remoteContainer.dispose);
+
+    final remoteCart = remoteContainer.read(cartProvider.notifier);
+    await remoteCart.refresh();
+    expect(remoteContainer.read(cartProvider).customVendors.single.name, 'Sora Visual');
+
+    await remoteCart.add(_item('2', 95000000));
+    expect(remoteContainer.read(cartProvider).items.single.packageTitle, 'Paket Royal');
+    expect(remoteContainer.read(cartProvider).customVendors, isEmpty);
+
+    await remoteCart.clear();
+    expect(remoteContainer.read(cartProvider).isEmpty, isTrue);
   });
 }

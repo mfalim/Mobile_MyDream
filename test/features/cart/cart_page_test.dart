@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:w51/features/cart/data/datasources/voucher_mock_datasource.dart';
 import 'package:w51/features/cart/domain/entities/cart_item.dart';
 import 'package:w51/features/cart/domain/entities/custom_vendor_item.dart';
-import 'package:w51/features/cart/domain/entities/voucher.dart';
 import 'package:w51/features/cart/presentation/pages/cart_page.dart';
 import 'package:w51/features/cart/presentation/providers/cart_provider.dart';
 import 'package:w51/features/packages/data/datasources/packages_mock_datasource.dart';
@@ -25,9 +23,6 @@ Future<List<CustomVendorItem>> _threeVendors() async {
 Future<CartItem> _intimatePackage() async => CartItem.fromPackage(
       await PackagesMockDatasource().fetch('pkg-intimate-bali'),
     );
-
-Future<Voucher> _voucher(String code) async =>
-    (await VoucherMockDatasource().fetch()).firstWhere((v) => v.code == code);
 
 FilledButton _button(WidgetTester tester, String label) =>
     tester.widget<FilledButton>(
@@ -50,7 +45,6 @@ void main() {
   Future<void> pumpCart(
     WidgetTester tester, {
     int initialTab = 0,
-    String? claimCode,
   }) async {
     useTallViewport(tester);
     await pumpRouter(
@@ -60,8 +54,7 @@ void main() {
       routes: [
         GoRoute(
           path: '/cart',
-          builder: (context, state) =>
-              CartPage(initialTab: initialTab, claimCode: claimCode),
+          builder: (context, state) => CartPage(initialTab: initialTab),
         ),
         GoRoute(
           path: '/checkout',
@@ -266,170 +259,17 @@ void main() {
     });
 
     testWidgets('berpindah tab menampilkan isi masing-masing', (tester) async {
-      controller().add(await _intimatePackage());
-      for (final v in await _threeVendors()) {
-        controller().addCustomVendor(v);
-      }
+      await controller().add(await _intimatePackage());
       await pumpCart(tester);
 
       expect(find.text('Paket Intimate Bali'), findsOneWidget);
-      expect(find.text('Syarat terpenuhi'), findsNothing);
+      expect(find.textContaining('Custom Order masih kosong'), findsNothing);
 
       await tester.tap(find.text('Custom Order'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Syarat terpenuhi'), findsOneWidget);
+      expect(find.textContaining('Custom Order masih kosong'), findsOneWidget);
       expect(find.text('Paket Intimate Bali'), findsNothing);
-    });
-  });
-
-  group('voucher', () {
-    Future<void> openSheet(WidgetTester tester) async {
-      await tester.tap(find.text('Voucher Pernikahan'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pilih Voucher'), findsOneWidget);
-    }
-
-    Future<void> typeCode(WidgetTester tester, String code) async {
-      await tester.enterText(find.byType(TextField), code);
-      await tester.tap(find.text('Pasang'));
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> threeVendorsInCart() async {
-      for (final v in await _threeVendors()) {
-        controller().addCustomVendor(v);
-      }
-    }
-
-    testWidgets('tanpa voucher: ajakan memilih', (tester) async {
-      await threeVendorsInCart();
-      await pumpCart(tester, initialTab: 1);
-
-      expect(
-          find.text('Pilih voucher untuk hemat lebih banyak'), findsOneWidget);
-    });
-
-    testWidgets('mengetik kode yang memenuhi syarat memasang voucher',
-        (tester) async {
-      await threeVendorsInCart();
-      await pumpCart(tester, initialTab: 1);
-
-      await openSheet(tester);
-      await typeCode(tester, 'dreamwedding');
-
-      expect(state().voucher?.code, 'DREAMWEDDING');
-      expect(find.text('Pilih Voucher'), findsNothing);
-      expect(
-        find.text("Kupon 'DREAMWEDDING' dipasang (hemat IDR 5.000.000)"),
-        findsOneWidget,
-      );
-      expect(find.text('IDR 46.000.000'), findsWidgets);
-    });
-
-    testWidgets('persentase dengan batas: NEWCOUPLE 3% dari 51 juta',
-        (tester) async {
-      await threeVendorsInCart();
-      await pumpCart(tester, initialTab: 1);
-
-      await openSheet(tester);
-      await typeCode(tester, 'NEWCOUPLE');
-
-      expect(state().customDiscount, 1530000);
-      expect(
-        find.text("Kupon 'NEWCOUPLE' dipasang (hemat IDR 1.530.000)"),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('belanja minimal belum terpenuhi: ditolak dengan selisihnya',
-        (tester) async {
-      await threeVendorsInCart();
-      await pumpCart(tester, initialTab: 1);
-
-      await openSheet(tester);
-      await typeCode(tester, 'BRIDALEXPO');
-
-      expect(
-        find.text('Belanja minimal IDR 300.000.000 (kurang IDR 249.000.000)'),
-        findsNWidgets(2),
-      );
-      expect(find.text('Pilih Voucher'), findsOneWidget);
-      expect(state().voucher, isNull);
-    });
-
-    testWidgets('kode tidak dikenal dan kode kosong', (tester) async {
-      await threeVendorsInCart();
-      await pumpCart(tester, initialTab: 1);
-
-      await openSheet(tester);
-      await typeCode(tester, 'TIDAKADA');
-      expect(find.text('Kode voucher tidak ditemukan.'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField), '');
-      await tester.tap(find.text('Pasang'));
-      await tester.pumpAndSettle();
-      expect(find.text('Masukkan kode voucher.'), findsOneWidget);
-      expect(state().voucher, isNull);
-    });
-
-    testWidgets('melepas voucher yang terpasang', (tester) async {
-      await threeVendorsInCart();
-      controller().selectVoucher(await _voucher('DREAMWEDDING'));
-      await pumpCart(tester, initialTab: 1);
-
-      await openSheet(tester);
-      await tester.tap(find.text('Lepas voucher (tanpa voucher)'));
-      await tester.pumpAndSettle();
-
-      expect(state().voucher, isNull);
-      expect(
-          find.text('Pilih voucher untuk hemat lebih banyak'), findsOneWidget);
-    });
-
-    testWidgets(
-        'belanja turun di bawah minimal: voucher ditandai belum memenuhi',
-        (tester) async {
-      await threeVendorsInCart();
-      controller().selectVoucher(await _voucher('DREAMWEDDING'));
-      await pumpCart(tester, initialTab: 1);
-
-      await tester.tap(find.byTooltip('Hapus dari Custom Order').last);
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(
-          'Kupon DREAMWEDDING: belanja minimal IDR 50.000.000 belum terpenuhi',
-        ),
-        findsOneWidget,
-      );
-      expect(state().customDiscount, 0);
-    });
-
-    testWidgets('voucher berlaku untuk paket: 95 juta dikurangi 5 juta',
-        (tester) async {
-      controller().add(await _intimatePackage());
-      controller().selectVoucher(await _voucher('DREAMWEDDING'));
-      await pumpCart(tester);
-
-      expect(find.text('IDR 90.000.000'), findsWidgets);
-    });
-
-    testWidgets('tombol klaim (?claim=KODE) memasang voucher', (tester) async {
-      controller().add(await _intimatePackage());
-      await pumpCart(tester, claimCode: 'NEWCOUPLE');
-
-      expect(state().voucher?.code, 'NEWCOUPLE');
-      expect(find.text('Voucher NEWCOUPLE dipasang.'), findsOneWidget);
-    });
-
-    testWidgets('klaim kode yang tidak ada: pesan tidak ditemukan',
-        (tester) async {
-      controller().add(await _intimatePackage());
-      await pumpCart(tester, claimCode: 'XXXX');
-
-      expect(state().voucher, isNull);
-      expect(find.text('Voucher tidak ditemukan.'), findsOneWidget);
     });
   });
 

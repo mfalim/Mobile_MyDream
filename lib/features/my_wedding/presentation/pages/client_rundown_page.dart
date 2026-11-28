@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:w51/app/router/route_names.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_radius.dart';
@@ -17,7 +18,9 @@ import 'package:w51/features/payment/domain/entities/client_booking_summary.dart
 import 'package:w51/features/payment/presentation/providers/payments_provider.dart';
 
 class ClientRundownPage extends ConsumerStatefulWidget {
-  const ClientRundownPage({super.key});
+  const ClientRundownPage({this.initialBookingId, super.key});
+
+  final int? initialBookingId;
 
   @override
   ConsumerState<ClientRundownPage> createState() => _ClientRundownPageState();
@@ -25,7 +28,9 @@ class ClientRundownPage extends ConsumerStatefulWidget {
 
 class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
   int _selectedIndex = 0;
+  bool _appliedInitialBooking = false;
   bool _showCalendar = true;
+  String _scheduleFilter = 'all'; // all, approved, pending, rejected
 
   Future<void> _refresh() async {
     ref.invalidate(clientEventsProvider);
@@ -94,6 +99,18 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: 'Kembali',
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
+          icon: const Icon(Icons.arrow_back),
+        ),
         title: Text('Rundown & Kalender Acara', style: AppTypography.heading(20)),
         centerTitle: true,
         actions: [
@@ -155,8 +172,25 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
             );
           }
 
+          if (!_appliedInitialBooking && widget.initialBookingId != null) {
+            final matchIdx =
+                events.indexWhere((e) => e.bookingId == widget.initialBookingId);
+            if (matchIdx >= 0) {
+              _selectedIndex = matchIdx;
+            }
+            _appliedInitialBooking = true;
+          }
+
           final safeIndex = _selectedIndex.clamp(0, events.length - 1);
           final selected = events[safeIndex];
+          final filteredSchedules = selected.schedules.where((s) {
+            return switch (_scheduleFilter) {
+              'approved' => s.status == 'approved',
+              'pending' => s.status == 'pending',
+              'rejected' => s.status == 'rejected',
+              _ => true,
+            };
+          }).toList();
 
           return RefreshIndicator(
             onRefresh: _refresh,
@@ -204,6 +238,11 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
                   const SizedBox(height: AppSpacing.md),
                 ],
                 _EventHeaderCard(event: selected),
+                if (selected.bookingStatus == 'pending' ||
+                    selected.bookingStatus == 'rejected') ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  _BookingApprovalNotice(status: selected.bookingStatus!),
+                ],
                 if (selected.isCompleted) ...[
                   const SizedBox(height: AppSpacing.md),
                   _EventReviewBanner(
@@ -231,6 +270,7 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
                         color: AppColors.primary,
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -243,6 +283,45 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
                     fontSize: 12,
                   ),
                 ),
+                if (selected.schedules.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _ScheduleFilterChip(
+                          label: 'Semua (${selected.schedules.length})',
+                          selected: _scheduleFilter == 'all',
+                          onTap: () => setState(() => _scheduleFilter = 'all'),
+                        ),
+                        const SizedBox(width: 6),
+                        _ScheduleFilterChip(
+                          label: 'Siap (${selected.approvedScheduleCount})',
+                          selected: _scheduleFilter == 'approved',
+                          onTap: () =>
+                              setState(() => _scheduleFilter = 'approved'),
+                        ),
+                        const SizedBox(width: 6),
+                        _ScheduleFilterChip(
+                          label: 'Menunggu (${selected.pendingScheduleCount})',
+                          selected: _scheduleFilter == 'pending',
+                          onTap: () =>
+                              setState(() => _scheduleFilter = 'pending'),
+                        ),
+                        if (selected.rejectedScheduleCount > 0) ...[
+                          const SizedBox(width: 6),
+                          _ScheduleFilterChip(
+                            label:
+                                'Penyesuaian (${selected.rejectedScheduleCount})',
+                            selected: _scheduleFilter == 'rejected',
+                            onTap: () =>
+                                setState(() => _scheduleFilter = 'rejected'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 if (selected.schedules.isEmpty)
                   Container(
@@ -257,11 +336,23 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
                       icon: Icons.schedule_outlined,
                     ),
                   )
+                else if (filteredSchedules.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: AppRadius.card,
+                    ),
+                    child: const EmptyState(
+                      message: 'Tidak ada item rundown pada filter status ini.',
+                      icon: Icons.filter_list_off_rounded,
+                    ),
+                  )
                 else
-                  for (var i = 0; i < selected.schedules.length; i++)
+                  for (var i = 0; i < filteredSchedules.length; i++)
                     _ScheduleTimelineTile(
-                      item: selected.schedules[i],
-                      isLast: i == selected.schedules.length - 1,
+                      item: filteredSchedules[i],
+                      isLast: i == filteredSchedules.length - 1,
                     ),
               ],
             ),
@@ -538,6 +629,12 @@ class _EventHeaderCard extends StatelessWidget {
 
   final ClientEventItem event;
 
+  Future<void> _openMaps(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl.trim());
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) return;
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = event.schedules.length;
@@ -545,10 +642,20 @@ class _EventHeaderCard extends StatelessWidget {
     final progress = total > 0 ? approved / total : 0.0;
 
     final statusColor = switch (event.status) {
-      'completed' || 'ongoing' => const Color(0xFF1E7E5A),
+      'completed' || 'ongoing' => AppColors.success,
       'cancelled' => AppColors.error,
-      _ => AppColors.gold,
+      _ => const Color(0xFFB47B1E),
     };
+
+    final bookingBadgeColor = switch (event.bookingStatus) {
+      'approved' => AppColors.success,
+      'rejected' => AppColors.error,
+      _ => const Color(0xFFB47B1E),
+    };
+
+    final venueText = event.fullVenueLabel;
+    final hasMapsUrl = event.venueMaps != null &&
+        event.venueMaps!.trim().startsWith('http');
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -560,7 +667,10 @@ class _EventHeaderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Container(
                 padding:
@@ -578,13 +688,29 @@ class _EventHeaderCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const Spacer(),
+              if (event.bookingStatusLabel != null)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: bookingBadgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    event.bookingStatusLabel!,
+                    style: TextStyle(
+                      color: bookingBadgeColor,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
               Text(
                 event.eventType.toUpperCase(),
                 style: const TextStyle(
                   color: AppColors.textSecondary,
                   fontWeight: FontWeight.w700,
-                  fontSize: 11,
+                  fontSize: 10.5,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -592,14 +718,17 @@ class _EventHeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(event.name, style: AppTypography.heading(22)),
-          if (event.packageName != null) ...[
+          if (event.packageName != null || event.invoiceNumber != null) ...[
             const SizedBox(height: 4),
             Text(
-              'Paket: ${event.packageName}',
+              [
+                if (event.packageName != null) 'Paket: ${event.packageName}',
+                if (event.invoiceNumber != null) event.invoiceNumber!,
+              ].join(' · '),
               style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.w600,
-                fontSize: 13,
+                fontSize: 12.5,
               ),
             ),
           ],
@@ -629,24 +758,92 @@ class _EventHeaderCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.groups_outlined,
-                      size: 16, color: AppColors.textSecondary),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${event.guestCount} Tamu',
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+              if (event.timeRangeLabel != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.access_time_rounded,
+                        size: 15, color: AppColors.textSecondary),
+                    const SizedBox(width: 5),
+                    Text(
+                      event.timeRangeLabel!,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              if (event.guestCount > 0)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.groups_outlined,
+                        size: 16, color: AppColors.textSecondary),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${event.guestCount} Tamu',
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
             ],
           ),
+          if (venueText.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(Icons.place_outlined,
+                      size: 16, color: AppColors.textSecondary),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        venueText,
+                        style: const TextStyle(
+                          color: AppColors.textPrimary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (event.venueAddress != null &&
+                          event.venueAddress!.trim().isNotEmpty)
+                        Text(
+                          event.venueAddress!.trim(),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (hasMapsUrl)
+                  TextButton.icon(
+                    onPressed: () => _openMaps(event.venueMaps!),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.map_outlined, size: 15),
+                    label: const Text('Maps', style: TextStyle(fontSize: 12)),
+                  ),
+              ],
+            ),
+          ],
           if (event.notes != null && event.notes!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -686,6 +883,7 @@ class _EventHeaderCard extends StatelessWidget {
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -701,10 +899,129 @@ class _EventHeaderCard extends StatelessWidget {
                         const AlwaysStoppedAnimation<Color>(AppColors.primary),
                   ),
                 ),
+                if (total > 0) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        '✓ ${event.approvedScheduleCount} Siap',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.success,
+                        ),
+                      ),
+                      Text(
+                        '• ${event.pendingScheduleCount} Menunggu',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFFB47B1E),
+                        ),
+                      ),
+                      if (event.rejectedScheduleCount > 0)
+                        Text(
+                          '! ${event.rejectedScheduleCount} Penyesuaian',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.error,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BookingApprovalNotice extends StatelessWidget {
+  const _BookingApprovalNotice({required this.status});
+
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final isRejected = status == 'rejected';
+    final color = isRejected ? AppColors.error : const Color(0xFFB47B1E);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isRejected ? Icons.info_outline_rounded : Icons.hourglass_top_rounded,
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              isRejected
+                  ? 'Reservasi untuk acara ini ditolak Admin. Silakan hubungi Admin bila membutuhkan penjadwalan ulang.'
+                  : 'Booking masih menunggu persetujuan Admin. Jam detail vendor & penugasan kru akan dilengkapi setelah disetujui.',
+              style: TextStyle(
+                color: color,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleFilterChip extends StatelessWidget {
+  const _ScheduleFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.primary : AppColors.surface,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected
+                  ? AppColors.primary
+                  : AppColors.outline.withValues(alpha: 0.5),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.textPrimary,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -744,14 +1061,18 @@ class _EventCrewSection extends StatelessWidget {
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 16,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+                    radius: 17,
+                    backgroundColor: c.isCoordinator
+                        ? AppColors.primary
+                        : AppColors.primary.withValues(alpha: 0.12),
                     child: Text(
                       c.memberName.isNotEmpty
                           ? c.memberName[0].toUpperCase()
                           : 'K',
-                      style: const TextStyle(
-                        color: AppColors.primary,
+                      style: TextStyle(
+                        color: c.isCoordinator
+                            ? Colors.white
+                            : AppColors.primary,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),
@@ -762,15 +1083,47 @@ class _EventCrewSection extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          c.memberName,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                c.memberName,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                            if (c.isCoordinator) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold.withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: const Text(
+                                  'Koordinator',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         Text(
-                          c.role,
+                          [
+                            c.role,
+                            if (c.division != null &&
+                                c.division!.trim().isNotEmpty)
+                              c.division!.trim(),
+                          ].join(' · '),
                           style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11.5,

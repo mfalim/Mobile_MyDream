@@ -68,7 +68,7 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
     if (!opened && mounted) _snack('Instagram tidak bisa dibuka.');
   }
 
-  void _addToCustom(VendorDetail d) {
+  Future<void> _addToCustom(VendorDetail d) async {
     if (d.price <= 0) {
       _snack('Harga vendor belum ditetapkan.');
       return;
@@ -76,10 +76,36 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
     final already =
         ref.read(cartProvider).customVendors.any((v) => v.vendorId == d.id);
     if (!already) {
-      ref
-          .read(cartProvider.notifier)
-          .addCustomVendor(CustomVendorItem.fromVendorDetail(d));
+      try {
+        await ref
+            .read(cartProvider.notifier)
+            .addCustomVendor(CustomVendorItem.fromVendorDetail(d));
+      } catch (e) {
+        if (!mounted) return;
+        final hasPackage = ref.read(cartProvider).items.isNotEmpty;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  fallback: 'Gagal menambahkan vendor ke keranjang.',
+                ),
+              ),
+              action: hasPackage
+                  ? SnackBarAction(
+                      label: 'Keranjang',
+                      onPressed: () => context.push(AppRoutes.cart),
+                    )
+                  : null,
+            ),
+          );
+        return;
+      }
     }
+
+    if (!mounted) return;
 
     // Memesan butuh login: tamu langsung diarahkan (router meminta login).
     if (ref.read(authProvider) == null) {

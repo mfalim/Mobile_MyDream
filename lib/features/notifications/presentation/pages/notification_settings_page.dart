@@ -60,8 +60,9 @@ class NotificationSettingsPage extends ConsumerWidget {
                 SwitchListTile(
                   value: prefs.promos,
                   onChanged: c.setPromos,
-                  title: const Text('Promo & diskon'),
-                  subtitle: const Text('Voucher dan penawaran eksklusif'),
+                  title: const Text('Paket eksklusif & penawaran'),
+                  subtitle:
+                      const Text('Pemberitahuan rilis paket pernikahan unggulan'),
                 ),
               ],
             ),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_spacing.dart';
+import 'package:w51/app/theme/app_typography.dart';
 import 'package:w51/core/utils/date_helpers.dart';
 import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/widgets/error_state.dart';
@@ -22,10 +23,14 @@ import 'package:w51/features/home/presentation/widgets/inspirations_section.dart
 import 'package:w51/features/home/presentation/widgets/service_grid.dart';
 import 'package:w51/features/home/presentation/widgets/wedding_countdown_card.dart';
 import 'package:w51/features/inspirations/presentation/pages/public_events_page.dart';
+import 'package:w51/features/inspirations/presentation/providers/inspirations_provider.dart';
 import 'package:w51/features/my_wedding/presentation/providers/couple_provider.dart';
+import 'package:w51/features/notifications/presentation/widgets/notification_bell_button.dart';
+import 'package:w51/features/packages/presentation/providers/packages_provider.dart';
 import 'package:w51/features/payment/presentation/providers/payments_provider.dart';
 import 'package:w51/features/payment/presentation/widgets/dp_reminder_card.dart';
 import 'package:w51/features/vendors/presentation/providers/vendor_filter_provider.dart';
+import 'package:w51/features/vendors/presentation/providers/vendors_provider.dart';
 import 'package:w51/core/config/app_features.dart';
 
 class HomePage extends ConsumerWidget {
@@ -40,7 +45,12 @@ class HomePage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => ErrorState(
           message: 'Beranda gagal dimuat.',
-          onRetry: () => ref.invalidate(homeDataProvider),
+          onRetry: () {
+            ref.invalidate(vendorsDataProvider);
+            ref.invalidate(packagesProvider);
+            ref.invalidate(inspirationsDataProvider);
+            ref.invalidate(homeDataProvider);
+          },
         ),
         data: (data) => _HomeContent(data: data),
       ),
@@ -92,6 +102,30 @@ class _HomeContent extends ConsumerWidget {
         AppSpacing.lg,
       ),
       children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'WEDDING ORGANIZER',
+                      style: AppTypography.eyebrow.copyWith(
+                        fontSize: 10,
+                        letterSpacing: 1.4,
+                        color: AppColors.gold,
+                      ),
+                    ),
+                    Text('MyDream', style: AppTypography.heading(22)),
+                  ],
+                ),
+              ),
+              const NotificationBellButton(filledSurface: true),
+            ],
+          ),
+        ),
         if (isMember)
           _MemberWorkspaceCtaCard(user: user!)
         else if (couple != null)
@@ -127,15 +161,8 @@ class _HomeContent extends ConsumerWidget {
             onSeeAll: () => context.push(AppRoutes.packages),
             onOpen: (deal) =>
                 context.push(AppRoutes.packageDetailPath(deal.id)),
-            onAction: (deal) {
-              final code = deal.voucherCode;
-              // Voucher = aksi yang butuh login: router mengarahkan tamu ke Login.
-              context.push(
-                code == null
-                    ? AppRoutes.packageDetailPath(deal.id)
-                    : AppRoutes.cartWithVoucher(code),
-              );
-            },
+            onAction: (deal) =>
+                context.push(AppRoutes.packageDetailPath(deal.id)),
           ),
         ],
         if (AppFeatures.payAndInstallments) ...[gap, const AuraPayBanner()],

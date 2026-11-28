@@ -5,7 +5,15 @@ import 'app_radius.dart';
 import 'app_typography.dart';
 
 abstract final class AppTheme {
+  static ThemeData? _cachedLight;
+  static bool? _cachedUseGoogleFonts;
+
   static ThemeData get light {
+    if (_cachedLight != null &&
+        _cachedUseGoogleFonts == AppTypography.useGoogleFonts) {
+      return _cachedLight!;
+    }
+
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.light,
@@ -18,7 +26,7 @@ abstract final class AppTheme {
       outline: AppColors.outline,
     );
 
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.background,
@@ -55,5 +63,9 @@ abstract final class AppTheme {
         ),
       ),
     );
+
+    _cachedLight = theme;
+    _cachedUseGoogleFonts = AppTypography.useGoogleFonts;
+    return theme;
   }
 }

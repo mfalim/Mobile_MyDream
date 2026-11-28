@@ -85,7 +85,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [
             GoRoute(
               path: AppRoutes.myWedding,
-              builder: (context, state) => const ProfilePage(),
+              builder: (context, state) =>
+                  ref.read(authProvider)?.role == 'member'
+                      ? const MemberDashboardPage()
+                      : const ProfilePage(),
+            ),
+            GoRoute(
+              path: AppRoutes.memberDashboard,
+              builder: (context, state) => const MemberDashboardPage(),
             ),
           ]),
         ],
@@ -108,7 +115,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.cart,
         builder: (context, state) => CartPage(
-          claimCode: state.uri.queryParameters['claim'],
           initialTab: state.uri.queryParameters['tab'] == 'custom' ? 1 : 0,
         ),
       ),
@@ -166,10 +172,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             InfoPage(slug: state.pathParameters['slug']!),
       ),
       GoRoute(
-        path: AppRoutes.memberDashboard,
-        builder: (context, state) => const MemberDashboardPage(),
-      ),
-      GoRoute(
         path: AppRoutes.memberCompleteProfile,
         builder: (context, state) => const MemberCompleteProfilePage(),
       ),
@@ -183,7 +185,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.clientRundown,
-        builder: (context, state) => const ClientRundownPage(),
+        builder: (context, state) => ClientRundownPage(
+          initialBookingId: int.tryParse(
+            state.uri.queryParameters['bookingId'] ?? '',
+          ),
+        ),
       ),
     ],
   );

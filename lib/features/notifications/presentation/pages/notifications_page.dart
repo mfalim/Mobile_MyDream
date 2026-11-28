@@ -8,6 +8,7 @@ import 'package:w51/app/theme/app_spacing.dart';
 import 'package:w51/app/theme/app_typography.dart';
 import 'package:w51/core/widgets/empty_state.dart';
 import 'package:w51/core/widgets/error_state.dart';
+import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 import 'package:w51/features/notifications/domain/entities/notification_item.dart';
 import 'package:w51/features/notifications/presentation/providers/notifications_provider.dart';
 import 'package:w51/app/router/auth_redirect.dart';
@@ -37,7 +38,8 @@ class NotificationsPage extends ConsumerWidget {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go(AppRoutes.home);
+              final isMember = ref.read(authProvider)?.role == 'member';
+              context.go(isMember ? AppRoutes.memberDashboard : AppRoutes.home);
             }
           },
           icon: const Icon(Icons.arrow_back),
@@ -71,59 +73,69 @@ class NotificationsPage extends ConsumerWidget {
           message: 'Notifikasi gagal dimuat.',
           onRetry: () => ref.invalidate(notificationsProvider),
         ),
-        data: (items) => items.isEmpty
-            ? const EmptyState(
-                message: 'Belum ada notifikasi.',
-                icon: Icons.notifications_none_rounded,
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screenPadding,
-                  AppSpacing.sm,
-                  AppSpacing.screenPadding,
-                  AppSpacing.lg,
+        data: (items) => RefreshIndicator(
+          onRefresh: () => ref.refresh(notificationsProvider.future),
+          color: AppColors.primary,
+          child: items.isEmpty
+              ? ListView(
+                  children: const [
+                    SizedBox(height: 140),
+                    EmptyState(
+                      message: 'Belum ada notifikasi.',
+                      icon: Icons.notifications_none_rounded,
+                    ),
+                  ],
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screenPadding,
+                    AppSpacing.sm,
+                    AppSpacing.screenPadding,
+                    AppSpacing.lg,
+                  ),
+                  itemCount: items.length,
+                  separatorBuilder: (context, i) => const SizedBox(height: 10),
+                  itemBuilder: (context, i) {
+                    final n = items[i];
+                    final router = GoRouter.of(context);
+                    return _NotificationTile(
+                      item: n,
+                      icon: _icon(n.kind),
+                      onTap: () async {
+                        try {
+                          await controller.markRead(n.id);
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Notifikasi gagal diperbarui.'),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+                        final route = n.route;
+                        if (route != null) {
+                          final target = safeInternalPath(route);
+                          const shellPaths = [
+                            AppRoutes.home,
+                            AppRoutes.vendors,
+                            AppRoutes.events,
+                            AppRoutes.inspirations,
+                            AppRoutes.myWedding,
+                            AppRoutes.memberDashboard,
+                          ];
+                          if (shellPaths.contains(target)) {
+                            router.go(target);
+                          } else {
+                            router.push(target);
+                          }
+                        }
+                      },
+                    );
+                  },
                 ),
-                itemCount: items.length,
-                separatorBuilder: (context, i) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  final n = items[i];
-                  final router = GoRouter.of(context);
-                  return _NotificationTile(
-                    item: n,
-                    icon: _icon(n.kind),
-                    onTap: () async {
-                      try {
-                        await controller.markRead(n.id);
-                      } catch (_) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Notifikasi gagal diperbarui.'),
-                            ),
-                          );
-                        }
-                        return;
-                      }
-                      final route = n.route;
-                      if (route != null) {
-                        final target = safeInternalPath(route);
-                        const shellPaths = [
-                          AppRoutes.home,
-                          AppRoutes.vendors,
-                          AppRoutes.events,
-                          AppRoutes.inspirations,
-                          AppRoutes.myWedding,
-                        ];
-                        if (shellPaths.contains(target)) {
-                          router.go(target);
-                        } else {
-                          router.push(target);
-                        }
-                      }
-                    },
-                  );
-                },
-              ),
+        ),
       ),
     );
   }

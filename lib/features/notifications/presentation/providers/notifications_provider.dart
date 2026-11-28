@@ -25,7 +25,10 @@ class NotificationsController extends AsyncNotifier<List<NotificationItem>> {
   @override
   Future<List<NotificationItem>> build() {
     // Daftar milik akun yang sedang login: berganti akun -> dimuat ulang.
-    ref.watch(authProvider);
+    final user = ref.watch(authProvider);
+    if (!AppConfig.useMockData && user == null) {
+      return Future.value(const <NotificationItem>[]);
+    }
     return ref.watch(notificationsRepositoryProvider).load();
   }
 
