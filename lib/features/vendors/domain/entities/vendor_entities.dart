@@ -8,11 +8,13 @@ class VendorCategory {
     required this.label,
     required this.subtitle,
     required this.icon,
+    this.imageUrl,
   });
 
   final String label;
   final String subtitle;
   final IconData icon;
+  final String? imageUrl;
 }
 
 class QuickCategory {

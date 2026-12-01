@@ -28,6 +28,7 @@ class VendorsRemoteDatasource implements VendorsDatasource {
           label: label,
           subtitle: jsonString(json['subtitle']) ?? '',
           icon: iconFor(jsonString(json['icon']) ?? _inferIconKey(label)),
+          imageUrl: jsonString(json['image_url']) ?? jsonString(json['image']),
         ),
       );
     }

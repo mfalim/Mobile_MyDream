@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_radius.dart';
-import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/features/packages/domain/entities/wedding_package.dart';
 
 class PackageVendorTile extends StatelessWidget {
@@ -17,7 +16,6 @@ class PackageVendorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final city = vendor.city;
-    final price = vendor.price;
     return Material(
       color: AppColors.surface,
       borderRadius: AppRadius.card,
@@ -65,14 +63,6 @@ class PackageVendorTile extends StatelessWidget {
                         fontSize: 12,
                       ),
                     ),
-                    if (price != null)
-                      Text(
-                        'Nilai ${formatRupiah(price, prefix: 'Rp')}',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
                   ],
                 ),
               ),

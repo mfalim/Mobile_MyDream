@@ -122,7 +122,7 @@ class _CartPageState extends ConsumerState<CartPage> {
           ? null
           : isCustomTab
               ? CartCheckoutBar(
-                  total: cart.customTotal,
+                  total: cart.customReady ? cart.customTotal : null,
                   deposit: kDownPayment,
                   canContinue: cart.customReady,
                   continueLabel: cart.customReady
@@ -238,16 +238,22 @@ class _CartPageState extends ConsumerState<CartPage> {
         EstimateCard(dateLabel: formatDateId(couple.weddingDate)),
         const SizedBox(height: 12),
       ],
-      CartSummaryCard(
-        subtotal: cart.customSubtotal,
-        discount: 0,
-        total: cart.customTotal,
-        deposit: kDownPayment,
-        onTerms: () => context.push(
-          AppRoutes.infoPath(AppFeatures.escrowClaims ? 'guarantee' : 'terms'),
+      // Harga vendor satuan tidak boleh tampil: total hanya muncul setelah
+      // custom order memenuhi minimal vendor.
+      if (cart.customReady) ...[
+        CartSummaryCard(
+          subtotal: cart.customSubtotal,
+          discount: 0,
+          total: cart.customTotal,
+          deposit: kDownPayment,
+          onTerms: () => context.push(
+            AppRoutes.infoPath(
+              AppFeatures.escrowClaims ? 'guarantee' : 'terms',
+            ),
+          ),
         ),
-      ),
-      const SizedBox(height: 12),
+        const SizedBox(height: 12),
+      ],
       const TrustTiles(),
     ];
   }

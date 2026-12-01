@@ -4,7 +4,7 @@ import 'package:w51/core/utils/formatters.dart';
 
 class BookingBar extends StatelessWidget {
   const BookingBar({
-    required this.totalPrice,
+    this.totalPrice,
     required this.onChat,
     required this.onBook,
     this.caption = 'Total Investasi',
@@ -13,7 +13,8 @@ class BookingBar extends StatelessWidget {
     super.key,
   });
 
-  final int totalPrice;
+  /// null = harga tidak ditampilkan (mis. vendor, harganya disembunyikan dari client).
+  final int? totalPrice;
   final VoidCallback onChat;
   final VoidCallback onBook;
   final String caption;
@@ -74,20 +75,21 @@ class BookingBar extends StatelessWidget {
                                     fontSize: 11,
                                   ),
                                 ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    totalPrice > 0
-                                        ? formatRupiah(totalPrice)
-                                        : 'Harga menyusul',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
+                                if (totalPrice != null)
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      totalPrice! > 0
+                                          ? formatRupiah(totalPrice!)
+                                          : 'Harga menyusul',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
                                     ),
                                   ),
-                                ),
                               ],
                             ),
                           ),

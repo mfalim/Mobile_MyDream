@@ -12,8 +12,8 @@ import 'package:w51/features/packages/data/models/wedding_package_model.dart';
 /// MOCK: DP tetap untuk prototype. Pada mode API dihitung 10% dari kontrak.
 const kDownPayment = 1000000;
 
-/// Aturan owner WO: pesanan custom minimal 3 vendor.
-const kMinCustomVendors = 3;
+/// Aturan sistem (sama dengan website): pesanan custom minimal 2 vendor.
+const kMinCustomVendors = 2;
 
 const kPackageConflictMessage =
     'Anda sudah memilih paket. Hapus paket terlebih dahulu untuk menambah vendor custom.';

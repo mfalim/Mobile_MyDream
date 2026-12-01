@@ -173,8 +173,7 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
         loading: () => null,
         error: (e, s) => null,
         data: (d) => BookingBar(
-          totalPrice: d.price,
-          caption: 'Harga vendor',
+          caption: 'Custom Order',
           actionLabel: 'Tambah',
           actionIcon: Icons.add,
           onChat: () => contactVendor(context, ref, d.id),
@@ -186,7 +185,6 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
 
   Widget _buildContent(VendorDetail d) {
     const gap = SizedBox(height: AppSpacing.md);
-    final badge = d.savingsBadge;
     final validUntil = d.validUntil;
     final description = d.description;
     final instagram = d.instagram;
@@ -205,22 +203,11 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
       children: [
         VendorGalleryHeader(photoUrls: d.photoUrls, photoCount: d.photoCount),
         gap,
-        if (badge != null || validUntil != null) ...[
+        if (validUntil != null) ...[
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (badge != null) ...[
-                if (AppFeatures.escrowClaims)
-                  if (AppFeatures.escrowClaims)
-                    const BadgePill('Best Price Guarantee',
-                        icon: Icons.verified),
-                BadgePill(
-                  badge,
-                  background: AppColors.error,
-                  foreground: Colors.white,
-                ),
-              ],
               if (validUntil != null)
                 BadgePill(
                   validUntil,

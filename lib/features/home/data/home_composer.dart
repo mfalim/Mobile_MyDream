@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:w51/app/router/route_names.dart';
-import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/features/home/domain/entities/home_entities.dart';
 import 'package:w51/features/inspirations/domain/entities/inspiration_entities.dart';
 import 'package:w51/features/packages/domain/entities/wedding_package.dart';
@@ -63,15 +62,14 @@ abstract final class HomeComposer {
   }
 
   static DealItem _deal(WeddingPackage p) {
-    final savings = p.savings;
     final capacity = p.guestCapacity;
     final cities = p.vendors.map((v) => v.city).whereType<String>().toSet();
     return DealItem(
       id: p.id,
       title: p.name,
-      badge:
-          savings > 0 ? 'Hemat ${formatRupiah(savings, prefix: 'Rp')}' : null,
-      isDiscount: savings > 0,
+      // Selisih harga vendor satuan tidak ditampilkan ke client.
+      badge: null,
+      isDiscount: false,
       tag: p.isFeatured ? 'Pilihan Editor' : p.eventPeriod,
       detail: capacity != null
           ? 'Hingga $capacity tamu'
@@ -79,7 +77,6 @@ abstract final class HomeComposer {
       detailIcon:
           capacity != null ? Icons.groups_outlined : Icons.storefront_outlined,
       price: p.price,
-      originalPrice: savings > 0 ? p.vendorsTotal : null,
       locationLabel: cities.length == 1 ? cities.first : null,
       photoUrl: p.photoUrl,
     );

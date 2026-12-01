@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_radius.dart';
-import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/features/cart/domain/entities/custom_vendor_item.dart';
 
 /// Kartu syarat: pesanan custom minimal [min] vendor.
@@ -131,15 +130,6 @@ class CustomVendorTile extends StatelessWidget {
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 12,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      formatRupiah(item.price),
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
                       ),
                     ),
                   ],

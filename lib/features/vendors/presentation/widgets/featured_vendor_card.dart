@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_typography.dart';
-import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/widgets/app_image.dart';
 import 'package:w51/core/widgets/badge_pill.dart';
 import 'package:w51/features/vendors/domain/entities/vendor_entities.dart';
@@ -133,9 +132,6 @@ class FeaturedVendorCard extends StatelessWidget {
     final badge = v.badge;
     final rating = v.rating;
     final reviews = v.reviewCount;
-    final priceLabel = v.priceLabel;
-    final original = v.originalPrice;
-    final note = v.priceNote;
     final promo = v.promoBadge;
 
     final borderRadius = BorderRadius.circular(20);
@@ -177,59 +173,6 @@ class FeaturedVendorCard extends StatelessWidget {
           ],
         ),
       ],
-      const SizedBox(height: 8),
-      if (v.price > 0) ...[
-        if (priceLabel != null)
-          Text(
-            priceLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-            ),
-          ),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            formatRupiah(v.price, prefix: 'Rp'),
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        if (original != null && original > v.price)
-          Text(
-            formatRupiah(original, prefix: 'Rp'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              decoration: TextDecoration.lineThrough,
-              color: AppColors.textSecondary,
-              fontSize: 11,
-            ),
-          )
-        else if (note != null)
-          Text(
-            note,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
-            ),
-          ),
-      ] else
-        const Text(
-          'Harga menyusul',
-          style: TextStyle(
-            color: AppColors.textSecondary,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
       if (promo != null) ...[
         const SizedBox(height: 6),
         Align(
@@ -270,7 +213,7 @@ class FeaturedVendorCard extends StatelessWidget {
                 ),
               ),
               child: const Text(
-                'Pricelist',
+                'Lihat Detail',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

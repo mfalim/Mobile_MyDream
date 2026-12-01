@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:w51/app/theme/app_radius.dart';
 import 'package:w51/app/theme/app_typography.dart';
-import 'package:w51/core/widgets/image_placeholder.dart';
+import 'package:w51/core/widgets/app_image.dart';
 import 'package:w51/features/vendors/domain/entities/vendor_entities.dart';
 
 class CategoryGrid extends StatelessWidget {
@@ -47,7 +47,7 @@ class _CategoryTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const ImagePlaceholder(icon: Icons.photo_outlined),
+            AppImage(url: category.imageUrl, icon: category.icon),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(

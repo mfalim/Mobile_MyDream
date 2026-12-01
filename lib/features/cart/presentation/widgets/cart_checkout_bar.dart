@@ -15,11 +15,12 @@ class CartCheckoutBar extends StatelessWidget {
     super.key,
   });
 
-  final int total;
+  /// null = total disembunyikan (harga vendor satuan tidak boleh tampil).
+  final int? total;
   final int deposit;
   final String continueLabel;
 
-  /// False menonaktifkan tombol lanjut (mis. Custom Order belum 3 vendor).
+  /// False menonaktifkan tombol lanjut (mis. Custom Order belum 2 vendor).
   final bool canContinue;
   final VoidCallback onHelp;
   final VoidCallback onContinue;
@@ -77,7 +78,7 @@ class CartCheckoutBar extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        formatRupiah(total),
+                        total == null ? '-' : formatRupiah(total!),
                         style: AppTypography.heading(18),
                       ),
                     ],

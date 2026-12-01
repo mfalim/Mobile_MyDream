@@ -116,7 +116,6 @@ class _Content extends StatelessWidget {
     final duration = package.durationHours;
     final available = package.availabilityDate;
     final description = package.description;
-    final total = package.vendorsTotal;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -172,26 +171,6 @@ class _Content extends StatelessWidget {
                     style: AppTypography.heading(28),
                   ),
                 ),
-                if (total != null && package.savings > 0) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'Beli terpisah ${formatRupiah(total)}',
-                        style: const TextStyle(
-                          decoration: TextDecoration.lineThrough,
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                      BadgePill(
-                        'Hemat ${formatRupiah(package.savings, prefix: 'Rp')}',
-                      ),
-                    ],
-                  ),
-                ],
               ] else
                 const Text(
                   'Harga menyusul',
