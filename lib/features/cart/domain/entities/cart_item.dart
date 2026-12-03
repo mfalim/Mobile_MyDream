@@ -24,7 +24,6 @@ class CartItem {
     required this.installmentMonths,
     this.kind = CartItemKind.package,
     this.guestCapacity,
-    this.durationDays = 1,
     this.selected = true,
   });
 
@@ -34,11 +33,9 @@ class CartItem {
     final cities = p.vendors.map((v) => v.city).whereType<String>().toSet();
     final capacity = p.guestCapacity;
     final total = p.vendorsTotal;
-    final days = p.effectiveDurationDays;
     final subtitleParts = [
       '${p.vendors.length} vendor',
       if (capacity != null) 'hingga $capacity tamu',
-      if (days > 1) '$days hari',
     ];
     return CartItem(
       vendorId: p.id,
@@ -61,7 +58,6 @@ class CartItem {
       cashbackPercent: 0,
       installmentMonths: 0,
       guestCapacity: capacity,
-      durationDays: days,
     );
   }
 
@@ -106,9 +102,6 @@ class CartItem {
 
   /// Batas jumlah tamu untuk paket; null bila tidak dibatasi.
   final int? guestCapacity;
-
-  /// Durasi pelaksanaan paket dalam hari (>= 1). Custom order default 1 hari.
-  final int durationDays;
   final bool selected;
 
   bool get isCustom => kind == CartItemKind.custom;
@@ -129,7 +122,6 @@ class CartItem {
         installmentMonths: installmentMonths,
         kind: kind,
         guestCapacity: guestCapacity,
-        durationDays: durationDays,
         selected: selected ?? this.selected,
       );
 }

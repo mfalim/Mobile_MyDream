@@ -315,46 +315,6 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     errorText: _dateError ? 'Pilih tanggal pelaksanaan' : null,
                     onTap: _pickDate,
                   ),
-                  if (!widget.isCustom && item.durationDays > 1 && date != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceTint,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.primary.withValues(alpha: 0.2),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.event_repeat_rounded,
-                            size: 16,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Paket ini berlangsung ${item.durationDays} hari '
-                              '(${formatDateRangeId(date, date.add(Duration(days: item.durationDays - 1)))}). '
-                              'Rentang tanggal dihitung otomatis dari tanggal mulai.',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textPrimary,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   const SizedBox(height: 14),
                   AppTextField(
                     label: 'Perkiraan Jumlah Tamu',

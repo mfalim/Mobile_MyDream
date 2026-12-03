@@ -30,7 +30,6 @@ abstract final class WeddingPackageModel {
       name: json['name'] as String,
       description: jsonString(json['description']),
       availabilityDate: date == null ? null : DateTime.tryParse(date),
-      durationDays: jsonDouble(json['duration']),
       eventPeriod: jsonString(json['event_period']),
       guestCapacity: jsonInt(json['guest_capacity']),
       isFeatured: jsonBool(json['is_featured']),

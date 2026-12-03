@@ -103,17 +103,11 @@ class _Content extends StatelessWidget {
 
   final WeddingPackage package;
 
-  /// Format durasi paket dalam satuan hari (mengikuti `packages.duration`).
-  String _duration(double d) => d == d.roundToDouble()
-      ? '${d.round()} hari'
-      : '${d.toStringAsFixed(1)} hari';
-
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: AppSpacing.md);
     final capacity = package.guestCapacity;
     final period = package.eventPeriod;
-    final duration = package.durationDays;
     final available = package.availabilityDate;
     final description = package.description;
 
@@ -195,11 +189,6 @@ class _Content extends StatelessWidget {
                   ),
                   if (period != null)
                     PackageFact(icon: Icons.celebration_outlined, text: period),
-                  if (duration != null)
-                    PackageFact(
-                      icon: Icons.schedule,
-                      text: 'Durasi ${_duration(duration)}',
-                    ),
                   if (available != null)
                     PackageFact(
                       icon: Icons.event_available_outlined,

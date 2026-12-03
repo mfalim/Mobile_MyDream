@@ -24,7 +24,6 @@ class WeddingPackage {
     required this.vendors,
     this.description,
     this.availabilityDate,
-    this.durationDays,
     this.eventPeriod,
     this.guestCapacity,
     this.isFeatured = false,
@@ -36,17 +35,10 @@ class WeddingPackage {
   final String name;
   final String? description;
   final DateTime? availabilityDate;
-
-  /// Durasi pelaksanaan paket dalam satuan hari (`packages.duration`).
-  final double? durationDays;
   final String? eventPeriod;
   final int? guestCapacity;
   final bool isFeatured;
   final String? photoUrl;
-
-  /// Jumlah hari kalender efektif (>= 1) untuk menghitung rentang acara paket.
-  int get effectiveDurationDays =>
-      (durationDays == null || durationDays! <= 0) ? 1 : durationDays!.ceil();
 
   /// Harga paket. Di database belum ada kolomnya; nilainya nanti dari API
   /// (diatur admin). 0 berarti belum ditetapkan.
