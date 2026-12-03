@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Palet mengikuti Figma "MyDream" (maroon). Nilai hex masih estimasi
 /// dari screenshot; ganti dengan hex asli dari Figma bila ada selisih.

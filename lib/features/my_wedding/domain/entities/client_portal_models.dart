@@ -1,3 +1,4 @@
+import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/utils/json_helpers.dart';
 
 class ClientPaymentRecord {
@@ -84,6 +85,10 @@ class ClientScheduleItem {
     this.vendorCategory,
     this.startTime,
     this.endTime,
+    this.scheduleDate,
+    this.dayNumber = 1,
+    this.isOvernight = false,
+    this.serverTimeRangeLabel,
     this.location,
     this.notes,
     this.picMemberName,
@@ -98,15 +103,29 @@ class ClientScheduleItem {
   final String? vendorCategory;
   final String? startTime;
   final String? endTime;
+  final String? scheduleDate;
+  final int dayNumber;
+  final bool isOvernight;
+  final String? serverTimeRangeLabel;
   final String? location;
   final String? notes;
   final String? picMemberName;
   final String? picMemberCallSign;
 
   String get timeRangeLabel {
+    if (serverTimeRangeLabel != null &&
+        serverTimeRangeLabel!.trim().isNotEmpty) {
+      final raw = serverTimeRangeLabel!.trim();
+      if (raw.contains('WIB') || raw.contains('WITA') || raw.contains('WIT')) {
+        return raw;
+      }
+      return '$raw WIB';
+    }
     final start = _extractTime(startTime);
     final end = _extractTime(endTime);
-    if (start != null && end != null) return '$start – $end WIB';
+    if (start != null && end != null) {
+      return isOvernight ? '$start – $end (+1 hari) WIB' : '$start – $end WIB';
+    }
     if (start != null) return '$start WIB';
     return 'Waktu diatur Admin';
   }
@@ -118,13 +137,8 @@ class ClientScheduleItem {
       };
 
   static String? _extractTime(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
-    final parts = raw.trim().split(RegExp(r'[ T]'));
-    final segments = parts.last.split(':');
-    if (segments.length >= 2) {
-      return '${segments[0].padLeft(2, '0')}:${segments[1].padLeft(2, '0')}';
-    }
-    return raw.trim();
+    final formatted = formatTimeString(raw);
+    return formatted.isEmpty ? null : formatted;
   }
 
   factory ClientScheduleItem.fromJson(Map<String, dynamic> json) {
@@ -149,6 +163,10 @@ class ClientScheduleItem {
       vendorCategory: jsonString(category?['name']),
       startTime: jsonString(json['start_time']),
       endTime: jsonString(json['end_time']),
+      scheduleDate: jsonString(json['schedule_date']),
+      dayNumber: (jsonInt(json['day_number']) ?? 1).clamp(1, 365),
+      isOvernight: jsonBool(json['is_overnight']),
+      serverTimeRangeLabel: jsonString(json['time_range_label']),
       location: jsonString(json['location']),
       notes: jsonString(json['notes']),
       picMemberName: jsonString(member?['name']),
@@ -178,20 +196,25 @@ class ClientEventCrew {
   final String? position;
   final String? notes;
 
-  bool get isCoordinator => role.toLowerCase().contains('coordinator');
+  bool get isCoordinator {
+    final normalized = role.trim().toLowerCase();
+    return normalized == 'lead coordinator' || normalized == 'koordinator utama';
+  }
 
   factory ClientEventCrew.fromJson(Map<String, dynamic> json) {
     final member = json['member'] is Map
         ? Map<String, dynamic>.from(json['member'] as Map)
         : null;
+    final rawDiv = member?['division'];
+    final rawPos = member?['position'];
     return ClientEventCrew(
       id: jsonInt(json['id']) ?? 0,
       memberName: jsonString(member?['name']) ?? 'Kru MyDream',
       role: jsonString(json['role']) ?? 'Crew',
       status: jsonString(json['status']) ?? 'assigned',
       callSign: jsonString(member?['call_sign']),
-      division: jsonString(member?['division']),
-      position: jsonString(member?['position']),
+      division: rawDiv is Map ? jsonString(rawDiv['name']) : jsonString(rawDiv),
+      position: rawPos is Map ? jsonString(rawPos['name']) : jsonString(rawPos),
       notes: jsonString(json['notes']),
     );
   }
@@ -206,6 +229,9 @@ class ClientEventItem {
     required this.status,
     required this.guestCount,
     this.eventDate,
+    this.endDate,
+    this.durationDays = 1,
+    this.dateLabel,
     this.startTime,
     this.endTime,
     this.packageName,
@@ -232,6 +258,9 @@ class ClientEventItem {
   final String status; // pending, upcoming, ongoing, completed, cancelled
   final int guestCount;
   final DateTime? eventDate;
+  final DateTime? endDate;
+  final int durationDays;
+  final String? dateLabel;
   final String? startTime;
   final String? endTime;
   final String? packageName;
@@ -251,6 +280,48 @@ class ClientEventItem {
   final String? reviewContent;
 
   bool get isCompleted => status == 'completed';
+  bool get isMultiDay => durationDays > 1;
+
+  String get resolvedDateLabel {
+    if (dateLabel != null && dateLabel!.trim().isNotEmpty) {
+      return dateLabel!.trim();
+    }
+    if (eventDate == null) return 'Tanggal belum ditentukan';
+    if (isMultiDay) return formatDateRangeId(eventDate!, endDate);
+    return formatDateId(eventDate!);
+  }
+
+  String get shortDateLabel {
+    if (eventDate == null) return '';
+    if (isMultiDay) return formatDateRangeId(eventDate!, endDate);
+    return formatDateShortId(eventDate!);
+  }
+
+  List<DateTime> get allDates {
+    final start = eventDate;
+    if (start == null) return const [];
+    final s = DateTime(start.year, start.month, start.day);
+    final eRaw = endDate ?? s;
+    final e = DateTime(eRaw.year, eRaw.month, eRaw.day);
+    if (!e.isAfter(s)) return [s];
+    final count = (e.difference(s).inDays + 1).clamp(1, 60);
+    return [for (var i = 0; i < count; i++) s.add(Duration(days: i))];
+  }
+
+  static DateTime? _parseDateOnly(dynamic raw) {
+    if (raw == null) return null;
+    final str = '$raw'.trim();
+    if (str.isEmpty) return null;
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(str);
+    if (match != null) {
+      return DateTime(
+        int.parse(match.group(1)!),
+        int.parse(match.group(2)!),
+        int.parse(match.group(3)!),
+      );
+    }
+    return DateTime.tryParse(str);
+  }
 
   int get approvedScheduleCount =>
       schedules.where((s) => s.status == 'approved').length;
@@ -304,6 +375,13 @@ class ClientEventItem {
         ? Map<String, dynamic>.from(json['review'] as Map)
         : null;
 
+    final parsedStart = _parseDateOnly(json['event_date']);
+    final parsedEnd = _parseDateOnly(json['end_date']) ?? parsedStart;
+    final computedDays = (parsedStart != null && parsedEnd != null && !parsedEnd.isBefore(parsedStart))
+        ? parsedEnd.difference(parsedStart).inDays + 1
+        : 1;
+    final durationDays = (jsonInt(json['duration_days']) ?? computedDays).clamp(1, 365);
+
     return ClientEventItem(
       id: jsonInt(json['id']) ?? 0,
       bookingId: jsonInt(json['booking_id']) ?? jsonInt(bookingMap?['id']) ?? 0,
@@ -311,9 +389,10 @@ class ClientEventItem {
       eventType: jsonString(json['event_type']) ?? 'wedding',
       status: jsonString(json['status']) ?? 'upcoming',
       guestCount: jsonInt(json['guest_count']) ?? 0,
-      eventDate: json['event_date'] != null
-          ? DateTime.tryParse('${json['event_date']}')
-          : null,
+      eventDate: parsedStart,
+      endDate: parsedEnd,
+      durationDays: durationDays,
+      dateLabel: jsonString(json['date_label']),
       startTime: jsonString(json['start_time']),
       endTime: jsonString(json['end_time']),
       packageName: jsonNameOf(json['package']) ??

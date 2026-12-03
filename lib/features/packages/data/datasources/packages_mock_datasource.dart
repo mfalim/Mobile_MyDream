@@ -29,7 +29,7 @@ class PackagesMockDatasource implements PackagesDatasource {
           'Pernikahan intimate dengan perencana, dokumentasi, rias pengantin, '
               'dan katering dalam satu paket.',
       'availability_date': '2027-03-31',
-      'duration': 8.0,
+      'duration': 1.0,
       'event_period': 'Akad & Resepsi',
       'guest_capacity': 100,
       'is_featured': true,
@@ -73,7 +73,7 @@ class PackagesMockDatasource implements PackagesDatasource {
           'Venue tebing Uluwatu lengkap dengan dekorasi, dokumentasi, dan '
               'perencana acara.',
       'availability_date': '2027-06-30',
-      'duration': 10.0,
+      'duration': 2.0,
       'event_period': 'Resepsi',
       'guest_capacity': 250,
       'is_featured': true,
@@ -116,7 +116,7 @@ class PackagesMockDatasource implements PackagesDatasource {
       'description':
           'Pesta kebun dengan katering, dekorasi bunga, dan film sinematik.',
       'availability_date': '2027-01-31',
-      'duration': 6.0,
+      'duration': 1.0,
       'event_period': 'Resepsi',
       'guest_capacity': 150,
       'is_featured': false,
@@ -152,7 +152,7 @@ class PackagesMockDatasource implements PackagesDatasource {
       'name': 'Paket Photo & Glam',
       'description': 'Dokumentasi foto-video dan rias pengantin untuk hari-H.',
       'availability_date': null,
-      'duration': 8.0,
+      'duration': 1.0,
       'event_period': null,
       'guest_capacity': null,
       'is_featured': false,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
@@ -173,7 +173,7 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Text(
-                        'Koordinator',
+                        'Lead Coordinator',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -273,6 +273,8 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
   void _showAttendanceDialog(MemberEvent event, MemberEventTeamItem teamItem) {
     String status = 'present';
     final hoursCtrl = TextEditingController(text: '8');
+    final maxHours = event.maxActualHours;
+    String? hoursError;
 
     showDialog(
       context: context,
@@ -311,10 +313,15 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
               TextField(
                 controller: hoursCtrl,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) {
+                  if (hoursError != null) setLocal(() => hoursError = null);
+                },
                 decoration: InputDecoration(
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   suffixText: 'Jam',
+                  helperText: 'Maks ${maxHours.toInt()} jam (${event.durationDays} hari)',
+                  errorText: hoursError,
                 ),
               ),
             ],
@@ -326,7 +333,14 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
             ),
             FilledButton(
               onPressed: () async {
-                final hours = double.tryParse(hoursCtrl.text) ?? 0.0;
+                final parsed = double.tryParse(hoursCtrl.text.trim().replaceAll(',', '.'));
+                if (parsed == null || parsed < 0 || parsed > maxHours) {
+                  setLocal(() {
+                    hoursError = 'Masukkan jam antara 0 hingga ${maxHours.toInt()} jam.';
+                  });
+                  return;
+                }
+                final hours = parsed;
                 Navigator.of(ctx).pop();
                 try {
                   await ref
@@ -627,10 +641,20 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
   Widget _buildScheduleCard(MemberSchedule schedule) {
     final startStr = formatTimeString(schedule.startTime);
     final endStr = formatTimeString(schedule.endTime);
-    final timeLabel = [
+    final fallbackTimeLabel = [
       if (startStr.isNotEmpty) startStr,
       if (endStr.isNotEmpty) '- $endStr',
+      if (schedule.isOvernight && startStr.isNotEmpty && endStr.isNotEmpty) '(+1 hari)',
     ].join(' ');
+    final timeLabel = (schedule.timeRangeLabel != null &&
+            schedule.timeRangeLabel!.trim().isNotEmpty)
+        ? schedule.timeRangeLabel!.trim()
+        : fallbackTimeLabel;
+    final showDayBadge = schedule.eventDurationDays > 1 || schedule.dayNumber > 1;
+    final dayBadgeText = schedule.scheduleDate != null &&
+            schedule.scheduleDate!.trim().isNotEmpty
+        ? 'Hari ${schedule.dayNumber} · ${formatDateString(schedule.scheduleDate)}'
+        : 'Hari ${schedule.dayNumber}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -673,23 +697,46 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    if (timeLabel.isNotEmpty)
+                    if (timeLabel.isNotEmpty || showDayBadge)
                       Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceTint,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            timeLabel,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            if (showDayBadge)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  dayBadgeText,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            if (timeLabel.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceTint,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  timeLabel,
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     const SizedBox(width: 8),
@@ -851,7 +898,7 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        event.isCoordinator ? 'Koordinator Utama' : 'Tim Pelaksana',
+                        event.isCoordinator ? 'Lead Coordinator' : (event.role ?? 'Tim Pelaksana'),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -859,12 +906,46 @@ class _MemberDashboardPageState extends ConsumerState<MemberDashboardPage> {
                         ),
                       ),
                     ),
-                    Text(
-                      formatDateString(event.date),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              (event.dateLabel != null &&
+                                      event.dateLabel!.trim().isNotEmpty)
+                                  ? event.dateLabel!.trim()
+                                  : formatDateString(event.date),
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (event.isMultiDay) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primary.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${event.durationDays} Hari',
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ],

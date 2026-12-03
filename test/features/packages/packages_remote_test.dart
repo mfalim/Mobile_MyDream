@@ -63,7 +63,8 @@ void main() {
     expect(p.price, 95000000);
     expect(p.isFeatured, isTrue);
     expect(p.guestCapacity, 100);
-    expect(p.durationHours, 8.0);
+    expect(p.durationDays, 8.0);
+    expect(p.effectiveDurationDays, 8);
     expect(p.availabilityDate, DateTime(2027, 3, 31));
     expect(p.photoUrl, 'https://example.com/paket.jpg');
     expect(

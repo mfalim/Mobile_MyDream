@@ -24,4 +24,31 @@ void main() {
     expect(formatTimeWita(15, 30), '15:30 WITA');
     expect(formatTimeWita(8, 5), '08:05 WITA');
   });
+
+  test('formatTimeString mengekstrak wall-clock HH:mm tanpa pergeseran timezone', () {
+    expect(formatTimeString('2026-12-14 09:00:00'), '09:00');
+    expect(formatTimeString('2026-12-14T09:00:00.000000Z'), '09:00');
+    expect(formatTimeString('08:30:00'), '08:30');
+    expect(formatTimeString('23:45'), '23:45');
+    expect(formatTimeString(null), '');
+  });
+
+  test('formatDateRangeId memformat rentang tanggal multi-hari dengan rapi', () {
+    expect(
+      formatDateRangeId(DateTime(2026, 12, 14), DateTime(2026, 12, 14)),
+      '14 Des 2026',
+    );
+    expect(
+      formatDateRangeId(DateTime(2026, 12, 14), DateTime(2026, 12, 15)),
+      '14 – 15 Des 2026',
+    );
+    expect(
+      formatDateRangeId(DateTime(2026, 11, 30), DateTime(2026, 12, 1)),
+      '30 Nov – 1 Des 2026',
+    );
+    expect(
+      formatDateRangeId(DateTime(2026, 12, 31), DateTime(2027, 1, 1)),
+      '31 Des 2026 – 1 Jan 2027',
+    );
+  });
 }

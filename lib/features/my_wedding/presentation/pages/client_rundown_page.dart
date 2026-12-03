@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -348,6 +348,8 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
                       icon: Icons.filter_list_off_rounded,
                     ),
                   )
+                else if (selected.isMultiDay)
+                  ..._buildMultiDayTimeline(selected, filteredSchedules)
                 else
                   for (var i = 0; i < filteredSchedules.length; i++)
                     _ScheduleTimelineTile(
@@ -360,6 +362,73 @@ class _ClientRundownPageState extends ConsumerState<ClientRundownPage> {
         },
       ),
     );
+  }
+
+  List<Widget> _buildMultiDayTimeline(
+    ClientEventItem event,
+    List<ClientScheduleItem> schedules,
+  ) {
+    final grouped = <int, List<ClientScheduleItem>>{};
+    for (final s in schedules) {
+      grouped.putIfAbsent(s.dayNumber, () => []).add(s);
+    }
+    final sortedDays = grouped.keys.toList()..sort();
+    final widgets = <Widget>[];
+    for (var dIdx = 0; dIdx < sortedDays.length; dIdx++) {
+      final day = sortedDays[dIdx];
+      final items = grouped[day]!;
+      String? dateText;
+      final firstDateRaw = items.first.scheduleDate;
+      if (firstDateRaw != null && firstDateRaw.trim().isNotEmpty) {
+        dateText = formatDateString(firstDateRaw);
+      } else if (event.eventDate != null) {
+        dateText = formatDateShortId(
+          event.eventDate!.add(Duration(days: day - 1)),
+        );
+      }
+
+      widgets.add(
+        Padding(
+          padding: EdgeInsets.only(top: dIdx == 0 ? 0 : 12, bottom: 8),
+          child: Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  dateText != null ? 'Hari ke-$day · $dateText' : 'Hari ke-$day',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Divider(
+                  color: AppColors.outline.withValues(alpha: 0.5),
+                  height: 1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      for (var i = 0; i < items.length; i++) {
+        widgets.add(
+          _ScheduleTimelineTile(
+            item: items[i],
+            isLast: i == items.length - 1,
+          ),
+        );
+      }
+    }
+    return widgets;
   }
 }
 
@@ -397,7 +466,9 @@ class _EventSelectorChip extends StatelessWidget {
               ),
               if (event.eventDate != null)
                 Text(
-                  formatDateShortId(event.eventDate!),
+                  event.isMultiDay
+                      ? '${event.shortDateLabel} (${event.durationDays} hari)'
+                      : event.shortDateLabel,
                   style: TextStyle(
                     color: selected ? Colors.white70 : AppColors.textSecondary,
                     fontSize: 11,
@@ -470,14 +541,14 @@ class _EventMiniCalendarCardState extends State<_EventMiniCalendarCard> {
   Widget build(BuildContext context) {
     final eventIndexByDate = <String, int>{};
     for (var i = 0; i < widget.events.length; i++) {
-      final d = widget.events[i].eventDate;
-      if (d != null) {
+      for (final d in widget.events[i].allDates) {
         eventIndexByDate.putIfAbsent(_key(d), () => i);
       }
     }
 
-    final selectedDate = widget.events[widget.selectedIndex].eventDate;
-    final selectedKey = selectedDate != null ? _key(selectedDate) : null;
+    final selectedKeys = {
+      for (final d in widget.events[widget.selectedIndex].allDates) _key(d),
+    };
     final todayKey = _key(DateTime.now());
 
     final firstOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
@@ -565,7 +636,7 @@ class _EventMiniCalendarCardState extends State<_EventMiniCalendarCard> {
               final k = _key(cellDate);
               final eventIdx = eventIndexByDate[k];
               final hasEvent = eventIdx != null;
-              final isSelected = k == selectedKey;
+              final isSelected = selectedKeys.contains(k);
               final isToday = k == todayKey;
 
               return InkWell(
@@ -746,9 +817,9 @@ class _EventHeaderCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      event.eventDate != null
-                          ? formatDateId(event.eventDate!)
-                          : 'Tanggal belum ditentukan',
+                      event.isMultiDay
+                          ? '${event.resolvedDateLabel} (${event.durationDays} Hari)'
+                          : event.resolvedDateLabel,
                       style: const TextStyle(
                         color: AppColors.textPrimary,
                         fontSize: 13,

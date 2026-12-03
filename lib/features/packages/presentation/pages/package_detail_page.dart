@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:w51/app/router/route_names.dart';
@@ -103,17 +103,17 @@ class _Content extends StatelessWidget {
 
   final WeddingPackage package;
 
-  // Satuan `duration` di database belum dipastikan (diasumsikan jam).
-  String _duration(double h) => h == h.roundToDouble()
-      ? '${h.round()} jam'
-      : '${h.toStringAsFixed(1)} jam';
+  /// Format durasi paket dalam satuan hari (mengikuti `packages.duration`).
+  String _duration(double d) => d == d.roundToDouble()
+      ? '${d.round()} hari'
+      : '${d.toStringAsFixed(1)} hari';
 
   @override
   Widget build(BuildContext context) {
     const gap = SizedBox(height: AppSpacing.md);
     final capacity = package.guestCapacity;
     final period = package.eventPeriod;
-    final duration = package.durationHours;
+    final duration = package.durationDays;
     final available = package.availabilityDate;
     final description = package.description;
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -208,13 +208,12 @@ class _VendorDetailPageState extends ConsumerState<VendorDetailPage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (validUntil != null)
-                BadgePill(
-                  validUntil,
-                  icon: Icons.schedule,
-                  background: AppColors.surfaceTint,
-                  foreground: AppColors.textSecondary,
-                ),
+              BadgePill(
+                validUntil,
+                icon: Icons.schedule,
+                background: AppColors.surfaceTint,
+                foreground: AppColors.textSecondary,
+              ),
             ],
           ),
           gap,

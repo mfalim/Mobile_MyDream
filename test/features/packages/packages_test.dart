@@ -36,7 +36,8 @@ void main() {
       expect(p.id, '7');
       expect(p.price, 95000000);
       expect(p.isFeatured, isTrue);
-      expect(p.durationHours, 8.0);
+      expect(p.durationDays, 8.0);
+      expect(p.effectiveDurationDays, 8);
       expect(p.availabilityDate, DateTime(2027, 3, 31));
       expect(p.guestCapacity, 100);
       expect(p.vendors.single.price, 1000000);
@@ -56,6 +57,7 @@ void main() {
       expect(p.isFeatured, isFalse);
       expect(p.guestCapacity, isNull);
       expect(p.availabilityDate, isNull);
+      expect(p.effectiveDurationDays, 1);
     });
   });
 

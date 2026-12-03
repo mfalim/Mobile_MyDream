@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Baris kartu yang bisa digeser ke samping. Tingginya mengikuti kartu
 /// tertinggi, dengan isolasi [RepaintBoundary] di tiap kartu agar scroll

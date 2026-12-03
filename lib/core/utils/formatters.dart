@@ -64,22 +64,33 @@ const _monthShort = [
 String formatDateShortId(DateTime d) =>
     '${d.day} ${_monthShort[d.month - 1]} ${d.year}';
 
-/// Format string waktu (misal "2026-11-09T09:00:00.000000Z" -> "09:00", "09:30:00" -> "09:30")
+/// Rentang tanggal singkat dalam bahasa Indonesia:
+/// - 1 hari: "14 Des 2026"
+/// - Bulan & tahun sama: "14 – 15 Des 2026"
+/// - Tahun sama, beda bulan: "30 Nov – 1 Des 2026"
+/// - Lintas tahun: "30 Des 2026 – 1 Jan 2027"
+String formatDateRangeId(DateTime start, DateTime? end) {
+  final s = DateTime(start.year, start.month, start.day);
+  final e = end == null ? s : DateTime(end.year, end.month, end.day);
+  if (!e.isAfter(s)) {
+    return formatDateShortId(s);
+  }
+  if (s.year == e.year && s.month == e.month) {
+    return '${s.day} – ${e.day} ${_monthShort[e.month - 1]} ${e.year}';
+  }
+  if (s.year == e.year) {
+    return '${s.day} ${_monthShort[s.month - 1]} – ${e.day} ${_monthShort[e.month - 1]} ${e.year}';
+  }
+  return '${formatDateShortId(s)} – ${formatDateShortId(e)}';
+}
+
+/// Format string waktu wall-clock tanpa pergeseran timezone lokal
+/// (misal "2026-11-09 09:00:00", "2026-11-09T09:00:00.000000Z", atau "09:30:00" -> "09:00" / "09:30").
 String formatTimeString(String? raw) {
   if (raw == null || raw.trim().isEmpty) return '';
   final trimmed = raw.trim();
 
-  // Jika format ISO datetime
-  final parsed = DateTime.tryParse(trimmed);
-  if (parsed != null && trimmed.contains('T')) {
-    final local = parsed.toLocal();
-    final h = local.hour.toString().padLeft(2, '0');
-    final m = local.minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
-
-  // Jika format "HH:mm:ss" atau "HH:mm"
-  final timeRegex = RegExp(r'^(\d{1,2}):(\d{2})');
+  final timeRegex = RegExp(r'(?:[T\s]|^)(\d{1,2}):(\d{2})');
   final match = timeRegex.firstMatch(trimmed);
   if (match != null) {
     final h = match.group(1)!.padLeft(2, '0');
@@ -90,13 +101,23 @@ String formatTimeString(String? raw) {
   return trimmed;
 }
 
-/// Format string tanggal (misal "2026-10-24T00:00:00.000000Z" -> "24 Okt 2026")
+/// Format string tanggal tanpa pergeseran hari akibat timezone
+/// (misal "2026-10-24", "2026-10-24T00:00:00.000000Z" -> "24 Okt 2026")
 String formatDateString(String? raw) {
   if (raw == null || raw.trim().isEmpty) return '';
   final trimmed = raw.trim();
+
+  final dateMatch = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(trimmed);
+  if (dateMatch != null) {
+    final y = int.parse(dateMatch.group(1)!);
+    final m = int.parse(dateMatch.group(2)!);
+    final d = int.parse(dateMatch.group(3)!);
+    return formatDateShortId(DateTime(y, m, d));
+  }
+
   final parsed = DateTime.tryParse(trimmed);
   if (parsed != null) {
-    return formatDateShortId(parsed.toLocal());
+    return formatDateShortId(parsed);
   }
   return trimmed;
 }

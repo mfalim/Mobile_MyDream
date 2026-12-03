@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -375,10 +375,10 @@ class _BookingDetailCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 6,
             children: [
-              if (booking.eventDate != null)
+              if (booking.resolvedEventDateLabel != null)
                 _MetaItem(
                   icon: Icons.calendar_month_outlined,
-                  text: formatDateId(booking.eventDate!),
+                  text: booking.resolvedEventDateLabel!,
                 ),
               if (booking.guestCount > 0)
                 _MetaItem(

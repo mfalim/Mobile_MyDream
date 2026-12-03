@@ -31,14 +31,21 @@ void main() {
             "member_id": null,
             "activity": "Pakar Dekor",
             "location": null,
-            "start_time": "2026-11-09T09:00:00.000000Z",
-            "end_time": "2026-11-09T17:00:00.000000Z",
+            "start_time": "2026-11-09 22:00:00",
+            "end_time": "2026-11-10 01:00:00",
+            "schedule_date": "2026-11-09",
+            "day_number": 2,
+            "is_overnight": true,
+            "time_range_label": "22:00 - 01:00 (+1 hari)",
             "notes": null,
             "status": "pending",
             "event": {
               "id": 2,
               "booking_id": 2,
               "name": "Pernikahan Fattahul Alim & Lia Bilqis",
+              "event_date": "2026-11-08",
+              "end_date": "2026-11-10",
+              "duration_days": 3,
               "booking": {
                 "venue_name": "Hotel Mulia Surya",
                 "client": {
@@ -58,7 +65,7 @@ void main() {
             "id": 7,
             "event_id": 6,
             "member_id": 1,
-            "role": "Coordinator",
+            "role": "Lead Coordinator",
             "attendance_status": "present",
             "actual_hours": "0.00",
             "total_fee": "0.00",
@@ -66,6 +73,10 @@ void main() {
             "event": {
               "id": 6,
               "name": "Makan Resepsi",
+              "event_date": "2026-11-08",
+              "end_date": "2026-11-09",
+              "duration_days": 2,
+              "date_label": "8 - 9 Nov 2026",
               "booking": {
                 "venue_name": "Hotel Mulia Surya",
                 "client": {
@@ -77,12 +88,24 @@ void main() {
                 {
                   "id": 7,
                   "member_id": 1,
-                  "role": "Coordinator",
+                  "role": "Lead Coordinator",
                   "attendance_status": "present",
                   "member": {
                     "id": 1,
                     "name": "BG Gamers",
                     "call_sign": "bang",
+                    "position": "Lead Coordinator"
+                  }
+                },
+                {
+                  "id": 8,
+                  "member_id": 2,
+                  "role": "Coordinator",
+                  "attendance_status": "pending",
+                  "member": {
+                    "id": 2,
+                    "name": "Raka",
+                    "call_sign": "raka",
                     "position": "Coordinator"
                   }
                 }
@@ -113,13 +136,24 @@ void main() {
     expect(dashboardData.schedules.first.title, 'Pakar Dekor');
     expect(dashboardData.schedules.first.clientName, 'Fattahul Alim & Lia Bilqis');
     expect(dashboardData.schedules.first.vendorCategory, 'Decoration');
+    expect(dashboardData.schedules.first.dayNumber, 2);
+    expect(dashboardData.schedules.first.isOvernight, isTrue);
+    expect(dashboardData.schedules.first.eventDurationDays, 3);
+    expect(dashboardData.schedules.first.timeRangeLabel, '22:00 - 01:00 (+1 hari)');
 
     expect(dashboardData.events.length, 1);
     expect(dashboardData.events.first.eventName, 'Makan Resepsi');
     expect(dashboardData.events.first.clientName, 'Fattahul Alim & Lia Bilqis');
     expect(dashboardData.events.first.isCoordinator, isTrue);
-    expect(dashboardData.events.first.teamMembers.length, 1);
-    expect(dashboardData.events.first.teamMembers.first.position, 'Coordinator');
+    expect(dashboardData.events.first.durationDays, 2);
+    expect(dashboardData.events.first.isMultiDay, isTrue);
+    expect(dashboardData.events.first.maxActualHours, 48.0);
+    expect(dashboardData.events.first.dateLabel, '8 - 9 Nov 2026');
+    expect(dashboardData.events.first.teamMembers.length, 2);
+    expect(dashboardData.events.first.teamMembers.first.position, 'Lead Coordinator');
+    expect(dashboardData.events.first.teamMembers.first.isCoordinator, isTrue);
+    expect(dashboardData.events.first.teamMembers.last.position, 'Coordinator');
+    expect(dashboardData.events.first.teamMembers.last.isCoordinator, isFalse);
   });
 }
 

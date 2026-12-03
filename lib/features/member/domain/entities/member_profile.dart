@@ -9,6 +9,9 @@ class MemberProfile {
     this.domicile,
     this.emergencyName,
     this.emergencyPhone,
+    this.divisionId,
+    this.positionId,
+    this.specializationId,
     this.positionName,
     this.divisionName,
     this.specializationName,
@@ -25,6 +28,9 @@ class MemberProfile {
   final String? domicile;
   final String? emergencyName;
   final String? emergencyPhone;
+  final int? divisionId;
+  final int? positionId;
+  final int? specializationId;
   final String? positionName;
   final String? divisionName;
   final String? specializationName;
@@ -34,26 +40,30 @@ class MemberProfile {
   bool get isProfileCompleted =>
       callSign != null && callSign!.trim().isNotEmpty;
 
+  static int? _parseInt(dynamic value) {
+    if (value is int) return value;
+    if (value == null) return null;
+    return int.tryParse(value.toString());
+  }
+
+  static String? _parseCategoryName(dynamic raw, dynamic fallback) {
+    if (raw is Map) {
+      return raw['name']?.toString();
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      return raw;
+    }
+    final fb = fallback?.toString();
+    return (fb != null && fb.trim().isNotEmpty) ? fb : null;
+  }
+
   factory MemberProfile.fromJson(Map<String, dynamic> json) {
     final root = json['data'] is Map<String, dynamic>
         ? json['data'] as Map<String, dynamic>
         : json;
-    final rawPos = root['position'];
-    final rawDiv = root['division'];
-    final rawSpec = root['specialization'];
-
-    final posName = rawPos is Map<String, dynamic>
-        ? rawPos['name']?.toString()
-        : (rawPos is String ? rawPos : root['position_name']?.toString());
-    final divName = rawDiv is Map<String, dynamic>
-        ? rawDiv['name']?.toString()
-        : (rawDiv is String ? rawDiv : root['division_name']?.toString());
-    final specName = rawSpec is Map<String, dynamic>
-        ? rawSpec['name']?.toString()
-        : (rawSpec is String ? rawSpec : root['specialization_name']?.toString());
 
     return MemberProfile(
-      id: root['id'] as int? ?? 0,
+      id: _parseInt(root['id']) ?? 0,
       name: root['name']?.toString() ?? '',
       callSign: root['call_sign']?.toString(),
       phone: root['phone']?.toString(),
@@ -62,9 +72,15 @@ class MemberProfile {
       domicile: root['domicile']?.toString(),
       emergencyName: root['emergency_name']?.toString(),
       emergencyPhone: root['emergency_phone']?.toString(),
-      positionName: posName,
-      divisionName: divName,
-      specializationName: specName,
+      divisionId: _parseInt(root['division_id']),
+      positionId: _parseInt(root['position_id']),
+      specializationId: _parseInt(root['specialization_id']),
+      positionName: _parseCategoryName(root['position'], root['position_name']),
+      divisionName: _parseCategoryName(root['division'], root['division_name']),
+      specializationName: _parseCategoryName(
+        root['specialization'],
+        root['specialization_name'],
+      ),
       attendanceStatus: root['attendance_status']?.toString(),
       status: root['status']?.toString(),
     );
@@ -80,6 +96,8 @@ class MemberProfile {
         'domicile': domicile,
         'emergency_name': emergencyName,
         'emergency_phone': emergencyPhone,
+        'division_id': divisionId,
+        'position_id': positionId,
+        'specialization_id': specializationId,
       };
 }
-

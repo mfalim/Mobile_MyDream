@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Server mengirim kunci teks untuk ikon; aplikasi yang memetakannya.
 /// Kunci yang tidak dikenal memakai ikon bintang.

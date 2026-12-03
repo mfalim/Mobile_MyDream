@@ -7,6 +7,11 @@ class MemberSchedule {
     required this.title,
     this.startTime,
     this.endTime,
+    this.scheduleDate,
+    this.dayNumber = 1,
+    this.isOvernight = false,
+    this.eventDurationDays = 1,
+    this.timeRangeLabel,
     this.location,
     required this.status,
     this.notes,
@@ -23,6 +28,11 @@ class MemberSchedule {
   final String title;
   final String? startTime;
   final String? endTime;
+  final String? scheduleDate;
+  final int dayNumber;
+  final bool isOvernight;
+  final int eventDurationDays;
+  final String? timeRangeLabel;
   final String? location;
   final String status; // 'pending', 'approved', 'rejected'
   final String? notes;
@@ -48,6 +58,11 @@ class MemberSchedule {
         title: title,
         startTime: startTime,
         endTime: endTime,
+        scheduleDate: scheduleDate,
+        dayNumber: dayNumber,
+        isOvernight: isOvernight,
+        eventDurationDays: eventDurationDays,
+        timeRangeLabel: timeRangeLabel,
         location: location,
         status: status ?? this.status,
         notes: notes,
@@ -94,6 +109,11 @@ class MemberSchedule {
       return int.tryParse(val.toString());
     }
 
+    final rawDayNum = toNullableInt(root['day_number']) ?? 1;
+    final rawEventDuration = toNullableInt(event?['duration_days']) ?? 1;
+    final rawOvernight = root['is_overnight'];
+    final isOvernight = rawOvernight == true || rawOvernight == 1 || rawOvernight == '1';
+
     return MemberSchedule(
       id: toInt(root['id']),
       eventId: toInt(root['event_id']),
@@ -105,6 +125,11 @@ class MemberSchedule {
           'Aktivitas Jadwal',
       startTime: root['start_time']?.toString(),
       endTime: root['end_time']?.toString(),
+      scheduleDate: root['schedule_date']?.toString(),
+      dayNumber: rawDayNum.clamp(1, 365),
+      isOvernight: isOvernight,
+      eventDurationDays: rawEventDuration.clamp(1, 365),
+      timeRangeLabel: root['time_range_label']?.toString(),
       location: root['location']?.toString(),
       status: root['status']?.toString() ?? 'pending',
       notes: root['notes']?.toString(),

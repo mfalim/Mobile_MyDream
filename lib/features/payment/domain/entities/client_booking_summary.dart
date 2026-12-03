@@ -1,3 +1,4 @@
+import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/utils/json_helpers.dart';
 import 'package:w51/features/my_wedding/domain/entities/client_portal_models.dart';
 
@@ -24,6 +25,8 @@ class ClientBookingSummary {
     this.notes,
     this.createdAt,
     this.eventDate,
+    this.endDate,
+    this.eventDateLabel,
     this.deadline,
     this.deadlineType,
     this.daysToDeadline,
@@ -49,6 +52,8 @@ class ClientBookingSummary {
   final String? notes;
   final DateTime? createdAt;
   final DateTime? eventDate;
+  final DateTime? endDate;
+  final String? eventDateLabel;
   final String paymentStatus;
   final int total;
   final int paid;
@@ -78,6 +83,17 @@ class ClientBookingSummary {
   bool get isApproved => bookingStatus == 'approved';
   bool get needsPayment => total > 0 && !isPaid && !isRejected;
 
+  String? get resolvedEventDateLabel {
+    if (eventDateLabel != null && eventDateLabel!.trim().isNotEmpty) {
+      return eventDateLabel!.trim();
+    }
+    if (eventDate == null) return null;
+    if (endDate != null && endDate!.isAfter(eventDate!)) {
+      return formatDateRangeId(eventDate!, endDate);
+    }
+    return formatDateId(eventDate!);
+  }
+
   String get bookingStatusLabel => switch (bookingStatus) {
         'approved' => 'Disetujui Admin',
         'rejected' => 'Ditolak Admin',
@@ -103,13 +119,21 @@ class ClientBookingSummary {
     ];
 
     DateTime? firstEventDate;
+    DateTime? lastEndDate;
     for (final e in parsedEvents) {
       final parsed = e.eventDate;
       if (parsed != null &&
           (firstEventDate == null || parsed.isBefore(firstEventDate))) {
         firstEventDate = parsed;
       }
+      final parsedEnd = e.endDate ?? e.eventDate;
+      if (parsedEnd != null &&
+          (lastEndDate == null || parsedEnd.isAfter(lastEndDate))) {
+        lastEndDate = parsedEnd;
+      }
     }
+    final singleEventDateLabel =
+        parsedEvents.length == 1 ? parsedEvents.first.dateLabel : null;
 
     final paymentsRaw =
         json['payments'] is List ? json['payments'] as List : const [];
@@ -156,6 +180,8 @@ class ClientBookingSummary {
           ? DateTime.tryParse('${json['created_at']}')
           : null,
       eventDate: firstEventDate,
+      endDate: lastEndDate,
+      eventDateLabel: singleEventDateLabel,
       paymentStatus: jsonString(summary['status']) ??
           jsonString(json['payment_status']) ??
           'unpaid',
