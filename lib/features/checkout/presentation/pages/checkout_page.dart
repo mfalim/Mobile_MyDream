@@ -6,10 +6,8 @@ import 'package:w51/app/router/route_names.dart';
 import 'package:w51/app/theme/app_colors.dart';
 import 'package:w51/app/theme/app_spacing.dart';
 import 'package:w51/app/theme/app_typography.dart';
-import 'package:w51/core/constants/indonesia_provinces.dart';
 import 'package:w51/core/utils/formatters.dart';
 import 'package:w51/core/utils/validators.dart';
-import 'package:w51/core/widgets/app_dropdown_field.dart';
 import 'package:w51/core/widgets/app_text_field.dart';
 import 'package:w51/core/widgets/empty_state.dart';
 import 'package:w51/core/widgets/picker_field.dart';
@@ -38,18 +36,20 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   final _formKey = GlobalKey<FormState>();
   final _dateKey = GlobalKey();
 
+  static const _fixedProvince = 'Jawa Timur';
+
   final _bride = TextEditingController();
   final _groom = TextEditingController();
   final _venueName = TextEditingController();
   final _venueAddress = TextEditingController();
   final _venueCity = TextEditingController();
+  final _venueProvince = TextEditingController(text: _fixedProvince);
   final _venueMaps = TextEditingController();
   final _guests = TextEditingController();
   final _notes = TextEditingController();
 
   DateTime? _date;
   bool _dateError = false;
-  String? _province;
 
   @override
   void initState() {
@@ -74,6 +74,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
       _venueName,
       _venueAddress,
       _venueCity,
+      _venueProvince,
       _venueMaps,
       _guests,
       _notes,
@@ -151,14 +152,13 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
   void _submit(CartItem item) {
     final formOk = _formKey.currentState?.validate() ?? false;
     final date = _date;
-    final province = _province;
     final guests = int.tryParse(_guests.text.trim());
 
     setState(() {
       _dateError = date == null;
     });
 
-    if (!formOk || date == null || province == null || guests == null) {
+    if (!formOk || date == null || guests == null) {
       _snack('Periksa kembali isian yang ditandai merah.');
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _scrollToFirstProblem(),
@@ -176,7 +176,7 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
             venueName: _venueName.text.trim(),
             venueAddress: _venueAddress.text.trim(),
             venueCity: _venueCity.text.trim(),
-            venueProvince: province,
+            venueProvince: _fixedProvince,
             venueMaps: maps.isEmpty ? null : maps,
             guestCount: guests,
             notes: _notes.text.trim(),
@@ -363,20 +363,17 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                     label: 'Kota / Kabupaten',
                     required: true,
                     controller: _venueCity,
-                    hint: 'Contoh: Badung',
+                    hint: 'Contoh: Surabaya / Jember',
                     textCapitalization: TextCapitalization.words,
                     validator: (v) => validateRequired(v, 'Kota', minLength: 3),
                   ),
                   const SizedBox(height: 14),
-                  AppDropdownField(
+                  AppTextField(
                     label: 'Provinsi',
                     required: true,
-                    items: kIndonesianProvinces,
-                    value: _province,
-                    hint: 'Pilih provinsi',
-                    onChanged: (v) => setState(() => _province = v),
-                    validator: (v) =>
-                        v == null ? 'Provinsi wajib dipilih' : null,
+                    controller: _venueProvince,
+                    readOnly: true,
+                    helperText: 'Layanan saat ini khusus wilayah Jawa Timur.',
                   ),
                   const SizedBox(height: 14),
                   AppTextField(
@@ -398,11 +395,15 @@ class _CheckoutPageState extends ConsumerState<CheckoutPage> {
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
               child: AppTextField(
-                label: 'Catatan',
+                label: 'Catatan untuk Tim WO',
                 controller: _notes,
                 maxLines: 4,
                 textCapitalization: TextCapitalization.sentences,
-                hint: 'Contoh: catatan khusus untuk dekorasi atau susunan acara.',
+                hint: 'Misal: request pelaksanaan lebih dari 1 hari '
+                    '(Akad & Resepsi berbeda hari), tema warna, atau '
+                    'kebutuhan khusus lainnya.',
+                helperText: 'Acara bawaan berdurasi 1 hari. Jika membutuhkan '
+                    'lebih dari 1 hari, tulis di sini agar disesuaikan Admin WO.',
               ),
             ),
             gap,

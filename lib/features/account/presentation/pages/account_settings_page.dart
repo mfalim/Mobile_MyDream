@@ -10,10 +10,10 @@ import 'package:w51/core/errors/app_exceptions.dart';
 import 'package:w51/core/widgets/app_text_field.dart';
 import 'package:w51/core/widgets/badge_pill.dart';
 import 'package:w51/core/widgets/empty_state.dart';
-import 'package:w51/core/widgets/password_field.dart';
 import 'package:w51/core/widgets/picker_field.dart';
 import 'package:w51/features/account/presentation/providers/account_provider.dart';
 import 'package:w51/features/auth/domain/validators.dart';
+import 'package:w51/features/auth/presentation/pages/auth_otp_page.dart';
 import 'package:w51/features/auth/presentation/providers/auth_provider.dart';
 
 class AccountSettingsPage extends ConsumerStatefulWidget {
@@ -26,13 +26,8 @@ class AccountSettingsPage extends ConsumerStatefulWidget {
 
 class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
   final _nameForm = GlobalKey<FormState>();
-  final _passwordForm = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _current = TextEditingController();
-  final _password = TextEditingController();
-  final _confirm = TextEditingController();
   bool _savingName = false;
-  bool _savingPassword = false;
 
   @override
   void initState() {
@@ -43,9 +38,6 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
   @override
   void dispose() {
     _name.dispose();
-    _current.dispose();
-    _password.dispose();
-    _confirm.dispose();
     super.dispose();
   }
 
@@ -77,31 +69,17 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
     }
   }
 
-  Future<void> _savePassword() async {
-    if (_savingPassword) return;
-    if (!(_passwordForm.currentState?.validate() ?? false)) return;
-
-    setState(() => _savingPassword = true);
-    final repository = ref.read(accountRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await repository.changePassword(
-        current: _current.text,
-        password: _password.text,
+  Future<void> _openPasswordOtp(String email) async {
+    final resetOk = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AuthOtpPage.forgotPassword(initialEmail: email),
+      ),
+    );
+    if (resetOk == true && mounted) {
+      _snack(
+        ScaffoldMessenger.of(context),
+        'Kata sandi berhasil diperbarui melalui OTP email.',
       );
-      if (mounted) {
-        _current.clear();
-        _password.clear();
-        _confirm.clear();
-        _passwordForm.currentState?.reset();
-      }
-      _snack(messenger, 'Kata sandi diperbarui (mode prototype).');
-    } on ValidationException catch (e) {
-      _snack(messenger, e.message);
-    } catch (_) {
-      _snack(messenger, 'Gagal menyimpan. Periksa koneksi lalu coba lagi.');
-    } finally {
-      if (mounted) setState(() => _savingPassword = false);
     }
   }
 
@@ -249,56 +227,33 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            if (user.hasPassword)
+            if (user.hasPassword &&
+                user.email.contains('@') &&
+                !user.email.startsWith('@'))
               _Section(
-                title: 'Ubah Kata Sandi',
-                child: Form(
-                  key: _passwordForm,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      PasswordField(
-                        label: 'Kata Sandi Saat Ini',
-                        controller: _current,
-                        textInputAction: TextInputAction.next,
-                        validator: validateLoginPassword,
+                title: 'Keamanan & Kata Sandi',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Untuk keamanan akun, perubahan kata sandi dilakukan '
+                      'melalui kode OTP 6 digit yang dikirim ke ${user.email}.',
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        height: 1.45,
                       ),
-                      const SizedBox(height: 14),
-                      PasswordField(
-                        label: 'Kata Sandi Baru',
-                        controller: _password,
-                        helperText:
-                            'Minimal 8 karakter, kombinasi huruf dan angka.',
-                        textInputAction: TextInputAction.next,
-                        validator: validateNewPassword,
-                      ),
-                      const SizedBox(height: 14),
-                      PasswordField(
-                        label: 'Ulangi Kata Sandi Baru',
-                        controller: _confirm,
-                        validator: (v) =>
-                            validateConfirmPassword(v, _password.text),
-                        onSubmitted: (_) => _savePassword(),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _savingPassword ? null : _savePassword,
-                        child: _savingPassword
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.5,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Ubah Kata Sandi'),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      onPressed: () => _openPasswordOtp(user.email),
+                      icon: const Icon(Icons.mark_email_read_outlined, size: 18),
+                      label: const Text('Ubah Kata Sandi via OTP Email'),
+                    ),
+                  ],
                 ),
               )
-            else
+            else if (!user.hasPassword)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -320,12 +275,6 @@ class _AccountSettingsPageState extends ConsumerState<AccountSettingsPage> {
                   ],
                 ),
               ),
-            const SizedBox(height: AppSpacing.md),
-            const Text(
-              'Mode prototype: perubahan belum tersimpan di server dan hilang '
-              'saat aplikasi ditutup.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-            ),
           ],
         ),
       ),

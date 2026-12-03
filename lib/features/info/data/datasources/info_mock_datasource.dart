@@ -16,61 +16,103 @@ class InfoMockDatasource implements InfoDatasource {
     'terms': InfoDocument(
       slug: 'terms',
       title: 'Syarat & Ketentuan Layanan',
-      updatedLabel: 'Contoh • belum resmi',
+      updatedLabel: 'Berlaku untuk penggunaan aplikasi',
       sections: [
         InfoSection(
-          heading: 'Penggunaan layanan',
-          body: 'Bagian ini akan menjelaskan siapa yang boleh memakai aplikasi '
-              'dan apa yang diperbolehkan.',
+          heading: 'Ruang lingkup layanan',
+          body: 'Aplikasi ini disediakan untuk membantu calon pengantin '
+              'menjelajahi katalog paket dan vendor rekanan, melakukan '
+              'pemesanan acara (paket maupun custom order minimal 2 vendor), '
+              'serta memantau jadwal dan progres persiapan acara. Saat ini '
+              'cakupan layanan berfokus pada wilayah Provinsi Jawa Timur.',
         ),
         InfoSection(
-          heading: 'Pemesanan dan pembayaran',
-          body: 'Bagian ini akan menjelaskan alur pemesanan, uang muka, '
-              'pelunasan, dan metode pembayaran.',
+          heading: 'Akun dan keakuratan data',
+          body: 'Pengguna wajib mengisi data akun, data mempelai, nomor yang '
+              'dapat dihubungi, serta lokasi acara dengan benar. Pengguna '
+              'bertanggung jawab menjaga kerahasiaan kata sandi, sesi login, '
+              'dan kode OTP yang dikirim ke email terdaftar.',
         ),
         InfoSection(
-          heading: 'Perubahan dan pembatalan',
-          body: 'Bagian ini akan menjelaskan aturan perubahan jadwal dan '
-              'pembatalan pesanan.',
+          heading: 'Pemesanan dan durasi acara',
+          body: 'Setiap pemesanan yang dibuat melalui checkout berdurasi '
+              'bawaan 1 hari pada tanggal pelaksanaan yang dipilih. Apabila '
+              'acara berlangsung lebih dari 1 hari atau memiliki permintaan '
+              'khusus, pengguna dapat menuliskannya pada kolom catatan saat '
+              'checkout agar dapat dikoordinasikan dan disesuaikan oleh Admin.',
+        ),
+        InfoSection(
+          heading: 'Pembayaran dan verifikasi',
+          body: 'Pembayaran uang muka (DP) maupun pelunasan dilakukan melalui '
+              'metode pembayaran yang tersedia di dalam aplikasi. Untuk '
+              'pembayaran transfer manual, status pembayaran akan diperbarui '
+              'setelah bukti transfer diperiksa dan diverifikasi oleh Admin.',
+        ),
+        InfoSection(
+          heading: 'Perubahan jadwal dan pembatalan',
+          body: 'Permintaan perubahan tanggal, lokasi, penambahan atau '
+              'penggantian vendor, maupun pembatalan pemesanan dilakukan '
+              'melalui koordinasi langsung dengan Admin pengelola sesuai '
+              'kesepakatan bersama.',
         ),
       ],
     ),
     'guarantee': InfoDocument(
       slug: 'guarantee',
-      title: 'Ketentuan Garansi Aman',
-      updatedLabel: 'Contoh • belum resmi',
+      title: 'Ketentuan Transaksi',
+      updatedLabel: 'Berlaku untuk penggunaan aplikasi',
       sections: [
         InfoSection(
-          heading: 'Escrow protection',
-          body: 'Dana pembayaran disimpan di rekening bersama dan baru '
-              'diteruskan ke vendor sesuai progres pekerjaan.',
+          heading: 'Verifikasi pembayaran',
+          body: 'Setiap pembayaran yang dikirimkan melalui aplikasi dicatat '
+              'beserta riwayat statusnya dan diverifikasi oleh Admin sebelum '
+              'jadwal pelaksanaan dikunci bersama vendor rekanan.',
         ),
         InfoSection(
-          heading: 'Garansi tanggal dan uang muka',
-          body: 'Bagian ini akan menjelaskan perlindungan tanggal acara dan '
-              'syarat pengembalian uang muka.',
-        ),
-        InfoSection(
-          heading: 'Pengajuan keluhan',
-          body: 'Bagian ini akan menjelaskan cara melapor dan batas waktu '
-              'penanganannya.',
+          heading: 'Koordinasi jadwal',
+          body: 'Setelah pemesanan disetujui, jadwal tugas vendor dan '
+              'penugasan tim lapangan dapat dipantau langsung melalui menu '
+              'Rundown dan Riwayat Pesanan di aplikasi.',
         ),
       ],
     ),
     'privacy': InfoDocument(
       slug: 'privacy',
       title: 'Kebijakan Privasi',
-      updatedLabel: 'Contoh • belum resmi',
+      updatedLabel: 'Berlaku untuk penggunaan aplikasi',
       sections: [
         InfoSection(
           heading: 'Data yang dikumpulkan',
-          body: 'Bagian ini akan menjelaskan data apa saja yang diminta '
-              'aplikasi dan untuk apa.',
+          body: 'Aplikasi mengumpulkan informasi yang diberikan pengguna '
+              'untuk keperluan pemesanan dan operasional acara, meliputi data '
+              'akun (nama, username, email, serta identitas Google bila masuk '
+              'menggunakan Google), data acara (nama mempelai, nomor kontak, '
+              'tanggal, estimasi tamu, alamat venue, tautan peta opsional, '
+              'dan catatan), bukti pembayaran, serta cerita atau foto yang '
+              'diunggah pengguna secara sukarela.',
+        ),
+        InfoSection(
+          heading: 'Tujuan penggunaan data',
+          body: 'Data digunakan semata-mata untuk memproses pemesanan, '
+              'menyusun jadwal vendor dan penugasan tim lapangan, '
+              'memverifikasi pembayaran, mengirimkan kode OTP ke email, serta '
+              'mengirimkan notifikasi terkait status acara ke perangkat '
+              'pengguna.',
+        ),
+        InfoSection(
+          heading: 'Berbagi data terbatas',
+          body: 'Informasi terkait jadwal dan lokasi acara hanya dibagikan '
+              'kepada Admin pengelola, vendor rekanan, dan tim lapangan yang '
+              'terlibat langsung dalam pelaksanaan acara pengguna. Data '
+              'pengguna tidak dijual kepada pihak ketiga mana pun.',
         ),
         InfoSection(
           heading: 'Penyimpanan dan keamanan',
-          body: 'Bagian ini akan menjelaskan bagaimana data disimpan dan '
-              'dilindungi.',
+          body: 'Kata sandi pengguna disimpan dalam bentuk terenkripsi (hash) '
+              'dan akses API dilindungi menggunakan token autentikasi. '
+              'Pengguna dapat memperbarui data profil di aplikasi atau '
+              'menghubungi Admin pengelola apabila ingin meminta koreksi '
+              'maupun penghapusan data akun.',
         ),
       ],
     ),

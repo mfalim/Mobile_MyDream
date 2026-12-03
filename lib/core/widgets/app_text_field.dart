@@ -43,6 +43,7 @@ class AppTextField extends StatelessWidget {
     this.inputFormatters,
     this.textCapitalization = TextCapitalization.none,
     this.obscureText = false,
+    this.readOnly = false,
     this.suffixIcon,
     this.onFieldSubmitted,
     this.autofillHints,
@@ -62,6 +63,7 @@ class AppTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization textCapitalization;
   final bool obscureText;
+  final bool readOnly;
   final Widget? suffixIcon;
   final ValueChanged<String>? onFieldSubmitted;
   final Iterable<String>? autofillHints;
@@ -88,6 +90,7 @@ class AppTextField extends StatelessWidget {
           textCapitalization: textCapitalization,
           inputFormatters: inputFormatters,
           obscureText: obscureText,
+          readOnly: readOnly,
           enableSuggestions: !obscureText,
           autocorrect: !obscureText,
           autofillHints: autofillHints,
@@ -106,6 +109,8 @@ class AppTextField extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
             suffixIcon: suffixIcon,
+            filled: readOnly ? true : null,
+            fillColor: readOnly ? AppColors.surfaceTint : null,
             helperText: helperText,
             helperMaxLines: 2,
             helperStyle: const TextStyle(

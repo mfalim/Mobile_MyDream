@@ -29,7 +29,6 @@ abstract final class AppRoutes {
     notificationSettings,
     orderSubmitted,
     account,
-    reportIssue,
     memberDashboard,
     memberCompleteProfile,
   ];
@@ -68,7 +67,6 @@ abstract final class AppRoutes {
   static String packageDetailPath(String id) => '/package/$id';
 
   static const account = '/account';
-  static const reportIssue = '/report-issue';
 
   static const story = '/story/:id';
   static String storyPath(String id) => '/story/$id';

@@ -424,12 +424,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               subtitle: 'Data yang dikumpulkan dan cara melindunginya',
               onTap: () => context.push(AppRoutes.infoPath('privacy')),
             ),
-            SettingsTile(
-              icon: Icons.help_outline,
-              title: 'Laporkan Kendala Teknis',
-              subtitle: 'Kirimkan masukan atau bug aplikasi',
-              onTap: () => context.push(AppRoutes.reportIssue),
-            ),
           ],
         ),
         gap,

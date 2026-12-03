@@ -20,14 +20,16 @@ class AuthOtpPage extends ConsumerStatefulWidget {
     required OtpChallenge challenge,
     super.key,
   })  : mode = AuthOtpMode.registerVerify,
-        initialChallenge = challenge;
+        initialChallenge = challenge,
+        initialEmail = null;
 
-  const AuthOtpPage.forgotPassword({super.key})
+  const AuthOtpPage.forgotPassword({this.initialEmail, super.key})
       : mode = AuthOtpMode.forgotPassword,
         initialChallenge = null;
 
   final AuthOtpMode mode;
   final OtpChallenge? initialChallenge;
+  final String? initialEmail;
 
   @override
   ConsumerState<AuthOtpPage> createState() => _AuthOtpPageState();
@@ -53,6 +55,9 @@ class _AuthOtpPageState extends ConsumerState<AuthOtpPage> {
   void initState() {
     super.initState();
     _challenge = widget.initialChallenge;
+    if (widget.initialEmail != null && widget.initialEmail!.isNotEmpty) {
+      _email.text = widget.initialEmail!;
+    }
     if (_challenge != null) {
       _startCooldown(_challenge!.resendWait);
     }
